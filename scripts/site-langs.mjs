@@ -36,6 +36,7 @@ for (const file of readdirSync(new URL('i18n/', root)).filter((f) => f.endsWith(
     .replace('<html lang="en">', `<html lang="${lang}">`)
     .replaceAll('href="./', 'href="../')
     .replaceAll('href="assets/', 'href="../assets/')
+    .replaceAll('src="assets/', 'src="../assets/')
     .replaceAll('href="privacy.html"', 'href="../privacy.html"')
     .replace('content="https://erp-4.com/"', `content="https://erp-4.com/${lang}/"`)
     .replace(' aria-current="page"', '')

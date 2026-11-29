@@ -35,6 +35,7 @@
         <a href="../" aria-label="Inicio de ERP4"><span class="wordmark"></span></a>
         <nav class="links" aria-label="Principal">
           <a href="#product">Producto</a>
+          <a href="#tour">Recorrido</a>
           <a href="#agents">Agentes</a>
           <a href="#integrations">Integraciones</a>
           <a href="#license">Licencia</a>
@@ -225,6 +226,44 @@
         </div>
       </section>
 
+      <section id="tour">
+        <div class="wrap">
+          <div class="label">Recorrido</div>
+          <h2>Todo el sistema, <span class="soft">en treinta segundos.</span></h2>
+          <p class="lede">
+            Cada módulo, las tablas que lo sostienen y cómo un documento recorre la contabilidad.
+          </p>
+          <div class="tour" data-tour>
+            <div class="tour-tabs" role="tablist" aria-label="Módulos"></div>
+            <div class="tour-stage" aria-live="polite">
+              <div class="chrome">
+                <b></b><b></b><b></b><span data-tour-path>erp.acme.com</span>
+              </div>
+              <div class="tour-body">
+                <div class="tour-head">
+                  <div>
+                    <div class="tour-title" data-tour-title></div>
+                    <div class="tour-meta mono" data-tour-meta></div>
+                  </div>
+                  <div class="tour-tables mono" data-tour-tables></div>
+                </div>
+                <table class="tour-grid" data-tour-grid></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-head">
+            <div class="label">Mapa de tablas</div>
+            <p class="lede">
+              Una base de datos PostgreSQL, un esquema por módulo y seguridad a nivel de fila en cada tabla. Resaltado: un pedido que se convierte en cobro en la contabilidad.
+            </p>
+          </div>
+          <div class="map" data-map aria-label="Mapa de tablas de ERP4: módulos y sus tablas principales">
+            <svg class="map-lines" data-map-lines aria-hidden="true"></svg>
+          </div>
+        </div>
+      </section>
+
       <section id="agents">
         <div class="wrap two">
           <div>
@@ -378,6 +417,7 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
       </div>
     </footer>
 
+    <script src="../assets/tour.js" defer></script>
     <script>
       document.addEventListener('click', (e) => {
         document.querySelectorAll('details.langs[open]').forEach((d) => {

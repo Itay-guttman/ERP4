@@ -35,6 +35,7 @@
         <a href="./" aria-label="ERP4 home"><span class="wordmark"></span></a>
         <nav class="links" aria-label="Main">
           <a href="#product">Product</a>
+          <a href="#tour">Tour</a>
           <a href="#agents">Agents</a>
           <a href="#integrations">Integrations</a>
           <a href="#license">License</a>
@@ -229,6 +230,45 @@
         </div>
       </section>
 
+      <section id="tour">
+        <div class="wrap">
+          <div class="label">Tour</div>
+          <h2>The whole system, <span class="soft">in thirty seconds.</span></h2>
+          <p class="lede">
+            Every module, the tables behind it, and how a document flows through the books.
+          </p>
+          <div class="tour" data-tour>
+            <div class="tour-tabs" role="tablist" aria-label="Modules"></div>
+            <div class="tour-stage" aria-live="polite">
+              <div class="chrome">
+                <b></b><b></b><b></b><span data-tour-path>erp.acme.com</span>
+              </div>
+              <div class="tour-body">
+                <div class="tour-head">
+                  <div>
+                    <div class="tour-title" data-tour-title></div>
+                    <div class="tour-meta mono" data-tour-meta></div>
+                  </div>
+                  <div class="tour-tables mono" data-tour-tables></div>
+                </div>
+                <table class="tour-grid" data-tour-grid></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-head">
+            <div class="label">Table map</div>
+            <p class="lede">
+              One PostgreSQL database, one schema per module, row-level security on every table.
+              Highlighted: an order becoming cash in the books.
+            </p>
+          </div>
+          <div class="map" data-map aria-label="ERP4 table map: modules and their main tables">
+            <svg class="map-lines" data-map-lines aria-hidden="true"></svg>
+          </div>
+        </div>
+      </section>
+
       <section id="agents">
         <div class="wrap two">
           <div>
@@ -389,6 +429,7 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
       </div>
     </footer>
 
+    <script src="assets/tour.js" defer></script>
     <script>
       document.addEventListener('click', (e) => {
         document.querySelectorAll('details.langs[open]').forEach((d) => {

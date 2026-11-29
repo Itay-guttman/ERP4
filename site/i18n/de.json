@@ -92,5 +92,13 @@
   "Star on GitHub": "Star auf GitHub",
   "Contribute": "Mitmachen",
   "Privacy": "Datenschutz",
-  "Built by": "Gebaut von"
+  "Built by": "Gebaut von",
+  "Tour": "Rundgang",
+  "The whole system,": "Das ganze System,",
+  "in thirty seconds.": "in dreißig Sekunden.",
+  "Every module, the tables behind it, and how a document flows through the books.": "Jedes Modul, die Tabellen dahinter und wie ein Beleg durch die Bücher läuft.",
+  "Table map": "Tabellenkarte",
+  "One PostgreSQL database, one schema per module, row-level security on every table. Highlighted: an order becoming cash in the books.": "Eine PostgreSQL-Datenbank, ein Schema pro Modul, Row-Level Security auf jeder Tabelle. Hervorgehoben: ein Auftrag, der in den Büchern zu Geld wird.",
+  "Modules": "Module",
+  "ERP4 table map: modules and their main tables": "ERP4-Tabellenkarte: Module und ihre wichtigsten Tabellen"
 }

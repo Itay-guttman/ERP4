@@ -713,3 +713,326 @@ footer {
 .doc a {
   text-decoration: underline;
 }
+
+/* Module tour */
+.tour {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 0;
+  margin-block-start: 56px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+  direction: ltr;
+  text-align: left;
+}
+.tour-tabs {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  padding: 8px;
+}
+.tour-tabs button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 13px var(--sans);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.tour-tabs button:hover {
+  color: #fff;
+}
+.tour-tabs button.on {
+  background: #141414;
+  color: #fff;
+}
+.tour-tabs button i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: #fff;
+}
+.tour.run .tour-tabs button.on i {
+  animation: tour-progress var(--step, 2600ms) linear forwards;
+}
+@keyframes tour-progress {
+  to {
+    width: 100%;
+  }
+}
+.tour-stage {
+  min-width: 0;
+}
+.tour-body {
+  padding: 22px 24px 26px;
+}
+.tour-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 18px;
+}
+.tour-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.tour-meta {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 4px;
+}
+.tour-tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: flex-start;
+  max-width: 420px;
+}
+.tour-tables span {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.tour.run .tour-title,
+.tour.run .tour-meta,
+.tour.run .tour-tables span {
+  animation: tour-in 0.35s ease both;
+}
+.tour.run tbody tr {
+  animation: tour-row 0.4s ease both;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes tour-row {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.tour-grid td {
+  white-space: nowrap;
+}
+.tour-grid th.num,
+.tour-grid td.num {
+  text-align: right;
+  font-family: var(--mono);
+}
+@media (max-width: 820px) {
+  .tour {
+    grid-template-columns: 1fr;
+  }
+  .tour-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .tour-tabs button {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+  }
+  .tour-body {
+    overflow-x: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour *,
+  .map * {
+    animation: none !important;
+  }
+}
+
+/* Table map */
+.map-head {
+  margin-block: 96px 0;
+}
+.map-head .lede {
+  margin-top: 12px;
+}
+.map {
+  position: relative;
+  margin-block-start: 32px;
+  padding: 28px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 28px 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 18px 18px,
+    #030303;
+  direction: ltr;
+}
+.map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.map-lines path {
+  fill: none;
+  stroke: #333;
+  stroke-width: 1;
+}
+.map-lines path.hot {
+  stroke: var(--ok);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 7;
+  opacity: 0.9;
+}
+.map.live .map-lines path.hot {
+  animation: map-flow 1.2s linear infinite;
+}
+.map.live .map-lines path {
+  animation-name: map-draw;
+  animation-duration: 0.9s;
+  animation-fill-mode: both;
+}
+.map.live .map-lines path.hot {
+  animation:
+    map-draw 0.9s both,
+    map-flow 1.2s linear 0.9s infinite;
+}
+@keyframes map-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes map-draw {
+  from {
+    opacity: 0;
+  }
+}
+.map-box {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #0b0b0b;
+  overflow: hidden;
+}
+.map.live .map-box {
+  animation: tour-in 0.5s ease both;
+}
+.map-schema {
+  padding: 7px 10px;
+  font-size: 11px;
+  color: #fff;
+  border-bottom: 1px solid var(--line);
+  background: #111;
+  letter-spacing: 0.04em;
+}
+.map-table {
+  padding: 5px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1px solid #151515;
+}
+.map-table:last-child {
+  border-bottom: 0;
+}
+.map-table.hot {
+  color: var(--ok);
+  background: rgb(74 222 128 / 0.06);
+}
+/* Layout: the order-to-cash path reads left to right, the books in the middle. */
+.g-crm {
+  grid-column: 1;
+  grid-row: 1;
+}
+.g-sales {
+  grid-column: 2;
+  grid-row: 1;
+}
+.g-inv {
+  grid-column: 3;
+  grid-row: 1;
+}
+.g-mfg {
+  grid-column: 4;
+  grid-row: 1;
+}
+.g-proj {
+  grid-column: 5;
+  grid-row: 1;
+}
+.g-sub {
+  grid-column: 1;
+  grid-row: 2;
+}
+.g-ar {
+  grid-column: 2;
+  grid-row: 2;
+}
+.g-ledger {
+  grid-column: 3;
+  grid-row: 2;
+}
+.g-ap {
+  grid-column: 4;
+  grid-row: 2;
+}
+.g-purch {
+  grid-column: 5;
+  grid-row: 2;
+}
+.g-tax {
+  grid-column: 1;
+  grid-row: 3;
+}
+.g-bank {
+  grid-column: 2;
+  grid-row: 3;
+}
+.g-fa {
+  grid-column: 3;
+  grid-row: 3;
+}
+.g-core {
+  grid-column: 4;
+  grid-row: 3;
+}
+.g-audit {
+  grid-column: 5;
+  grid-row: 3;
+}
+@media (max-width: 900px) {
+  .map {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    padding: 16px;
+  }
+  .map-box {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+}
+@media (max-width: 560px) {
+  .map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
