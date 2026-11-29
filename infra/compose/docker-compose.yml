@@ -1,0 +1,61 @@
+# ERP4 on your own server: PostgreSQL, ERP4 (server + web), and Caddy for HTTPS.
+#   ./scripts/install.sh       (writes infra/compose/.env and starts everything)
+# Bring your own PostgreSQL: remove the db service and set the URLs in .env.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: erp4
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: erp4
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U erp4 -d erp4']
+      interval: 5s
+      retries: 20
+  server:
+    build:
+      context: ../..
+      dockerfile: infra/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Owner: migrations only. Runtime: the server's own low-privilege login (ADR-0003).
+      DATABASE_OWNER_URL: postgres://erp4:${POSTGRES_PASSWORD}@db:5432/erp4
+      ERP4_RUNTIME_PASSWORD: ${ERP4_RUNTIME_PASSWORD:?set ERP4_RUNTIME_PASSWORD}
+      DATABASE_URL: postgres://erp4_runtime:${ERP4_RUNTIME_PASSWORD}@db:5432/erp4
+      ERP4_STUDIO_PASSWORD: ${ERP4_STUDIO_PASSWORD:?set ERP4_STUDIO_PASSWORD}
+      DATABASE_STUDIO_URL: postgres://erp4_studio:${ERP4_STUDIO_PASSWORD}@db:5432/erp4
+      ERP4_SECRET_KEY: ${ERP4_SECRET_KEY:?set ERP4_SECRET_KEY}
+      ERP4_PUBLIC_URL: ${ERP4_PUBLIC_URL:?set ERP4_PUBLIC_URL}
+      ERP4_TRUST_PROXY: ${ERP4_TRUST_PROXY:-}
+      ERP4_LICENSE_KEY: ${ERP4_LICENSE_KEY:-}
+      PORT: '3000'
+    ports:
+      - '${ERP4_BIND:-127.0.0.1}:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health || exit 1']
+      interval: 5s
+      retries: 30
+  # HTTPS with an automatic certificate (Let's Encrypt). Started when ERP4_DOMAIN is set:
+  #   docker compose --profile https up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: ['https']
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${ERP4_DOMAIN:-localhost} --to server:3000
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      server:
+        condition: service_healthy
+volumes:
+  db-data:
+  caddy-data:

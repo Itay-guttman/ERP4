@@ -1,0 +1,5 @@
+specs/sources
+specs/research
+pnpm-lock.yaml
+dist
+coverage

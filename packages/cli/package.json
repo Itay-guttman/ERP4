@@ -1,0 +1,10 @@
+{
+  "name": "@erp4/cli",
+  "version": "0.1.0",
+  "description": "erp4: ERP4 from the terminal, for people and AI agents (JSON output, exit codes).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "erp4": "./bin/erp4.mjs"
+  }
+}

@@ -1,0 +1,102 @@
+name: CI
+on:
+  push:
+    branches: [main, 'agent/**']
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: erp4
+          POSTGRES_PASSWORD: erp4
+          POSTGRES_DB: erp4_dev
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U erp4" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://erp4:erp4@localhost:5432/erp4_dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm licenses:check
+      - name: SBOM (CycloneDX)
+        run: pnpm dlx @cyclonedx/cdxgen -t pnpm -o sbom.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+          if-no-files-found: error
+
+  compose:
+    runs-on: ubuntu-latest
+    needs: check
+    env:
+      POSTGRES_PASSWORD: ci-postgres-password-123
+      ERP4_RUNTIME_PASSWORD: ci-runtime-password-123
+      ERP4_STUDIO_PASSWORD: ci-studio-password-123
+      ERP4_SECRET_KEY: ci-secret-key-0123456789abcdef
+      ERP4_PUBLIC_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/compose/docker-compose.yml up -d --build --wait
+      - run: curl -fsS http://localhost:3000/health
+      # The web app is served by the same container.
+      - run: curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+      - name: First-run setup
+        run: >-
+          docker compose -f infra/compose/docker-compose.yml exec -T
+          -e DATABASE_OWNER_URL=postgres://erp4:ci-postgres-password-123@db:5432/erp4 server
+          node --experimental-strip-types src/db/setup.ts --company "CI Ltd" --email ci@example.com
+      - if: always()
+        run: docker compose -f infra/compose/docker-compose.yml logs --no-color | tail -50
+
+  # The customer's path, end to end: the one-command install on a clean machine, with a company
+  # name full of quotes and symbols, then a re-run (update), then the set-password link.
+  install:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - name: First install (answers as a customer would type them)
+        run: |
+          printf '%s\n' "O'Brien & Sons \"Ltd\" \$(touch /tmp/pwned)" 'owner@example.com' '514000000' '' \
+            | ./scripts/install.sh | tee install.log
+          test ! -e /tmp/pwned
+          grep -q 'set_password=' install.log
+      - name: The web app and the API answer
+        run: |
+          curl -fsS http://localhost:3000/health
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+      - name: The set-password link works once
+        run: |
+          token=$(grep -o 'set_password=[A-Za-z0-9_-]*' install.log | head -1 | cut -d= -f2)
+          curl -fsS "http://localhost:3000/v1/auth/reset/$token" | grep -q 'owner@example.com'
+      - name: Re-run (an update) changes nothing and asks nothing
+        run: |
+          ./scripts/install.sh < /dev/null | tee rerun.log
+          ! grep -q 'set_password=' rerun.log
+          curl -fsS http://localhost:3000/health
+      - name: The company was created once, with its books
+        run: |
+          docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env exec -T db \
+            psql -U erp4 -d erp4 -Atc "select count(*) from core.company" | grep -qx 1
+          docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env exec -T db \
+            psql -U erp4 -d erp4 -Atc "select count(*) > 10 from ledger.account" | grep -qx t
+      - name: No secret inside the image
+        run: |
+          id=$(docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env images -q server | head -1)
+          ! docker run --rm --entrypoint sh "$id" -c 'ls /app/infra/compose/.env /app/infra/compose/.setup 2>/dev/null'
+      - if: always()
+        run: docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env logs --no-color server | tail -80

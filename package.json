@@ -1,0 +1,32 @@
+{
+  "name": "erp4",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "scripts": {
+    "dev": "turbo run dev --concurrency=2",
+    "build": "turbo run build --concurrency=1",
+    "typecheck": "turbo run typecheck --concurrency=1",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:int": "vitest run --project integration",
+    "db:migrate": "pnpm --filter @erp4/server db:migrate",
+    "licenses:check": "node scripts/check-licenses.ts",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "db:seed": "pnpm --filter @erp4/server db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

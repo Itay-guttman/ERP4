@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+
+/* Minimal neutral theme (spec 5.4): light and dark share one set of tokens. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #111113;
+  --card: #fafafa;
+  --popover: #ffffff;
+  --secondary: #ececee;
+  --hover: #f3f3f5;
+  --muted-foreground: #6b6e76;
+  --subtle: #a0a2a9;
+  --border: #0000001a;
+  --input: #0000001f;
+  --ring: #a0a2a9;
+  --primary: #111113;
+  --primary-foreground: #ffffff;
+  --brand: #8b45c9;
+  --brand-text: #7a35b8;
+  --danger: #d93036;
+  --success: #18a058;
+  --dot: #00000014;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0e0e10;
+  --foreground: #eeeef0;
+  --card: #161618;
+  --popover: #1c1d20;
+  --secondary: #232428;
+  --hover: #1c1d20;
+  --muted-foreground: #8b8d96;
+  --subtle: #5a5c64;
+  --border: #ffffff1a;
+  --input: #ffffff1f;
+  --ring: #6b6e75;
+  --primary: #eeeef0;
+  --primary-foreground: #111113;
+  --brand: #9a5cd0;
+  --brand-text: #d19dff;
+  --danger: #ff6369;
+  --success: #3dd68c;
+  --dot: #ffffff14;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter', 'Heebo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-ink: var(--background);
+  --color-fg: var(--foreground);
+  --color-panel: var(--card);
+  --color-popover: var(--popover);
+  --color-secondary: var(--secondary);
+  --color-hover: var(--hover);
+  --color-line: var(--border);
+  --color-input: var(--input);
+  --color-muted: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-foreground);
+  --color-brand: var(--brand-text);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum', 'cv11';
+}
+.dot-grid {
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+/* A softer grid for large surfaces (behind module pages). */
+.dot-grid-soft {
+  background-image: radial-gradient(var(--dot) 0.8px, transparent 0.8px);
+  background-size: 22px 22px;
+}
+/* Fade the grid toward the edges, as on modern product sites. */
+.dot-fade {
+  mask-image: radial-gradient(ellipse at top, black 40%, transparent 85%);
+}
+/* Thin, quiet scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* The assistant's crystal ball: it floats and its light turns slowly. */
+@keyframes orb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes orb-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.orb {
+  border-radius: 9999px;
+  animation: orb-float 4.5s ease-in-out infinite;
+  box-shadow:
+    0 10px 30px -8px rgb(139 92 246 / 0.55),
+    inset 0 -6px 14px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+  isolation: isolate;
+}
+.orb::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(from 0deg, #f0abfc, #8b5cf6, #38bdf8, #a78bfa, #f0abfc);
+  animation: orb-swirl 9s linear infinite;
+  z-index: -1;
+}
+.orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.85) 0 9%, transparent 22%),
+    radial-gradient(circle at 70% 78%, rgb(255 255 255 / 0.18), transparent 45%);
+  animation: orb-glow 4.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb,
+  .orb::before,
+  .orb::after {
+    animation: none;
+  }
+}

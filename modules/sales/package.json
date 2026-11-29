@@ -1,0 +1,25 @@
+{
+  "name": "@erp4/sales",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@erp4/ar": "workspace:*",
+    "@erp4/inventory": "workspace:*",
+    "@erp4/kernel": "workspace:*",
+    "@erp4/ledger": "workspace:*",
+    "decimal.js": "^10.6.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@erp4/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

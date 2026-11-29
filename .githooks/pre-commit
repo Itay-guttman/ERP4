@@ -1,0 +1,3 @@
+#!/bin/sh
+# Block commits that would fail CI lint (formatting and ESLint).
+pnpm -s lint || { echo "pre-commit: run pnpm format, then commit again"; exit 1; }

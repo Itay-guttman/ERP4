@@ -1,0 +1,17 @@
+{
+  "name": "@erp4/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@erp4/metadata": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

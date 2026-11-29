@@ -1,0 +1,16 @@
+**/node_modules
+.git
+.env
+.env.*
+.turbo
+coverage
+dist
+specs
+docs
+ops
+**/.env
+**/.env.*
+!.env.example
+infra/compose/.setup
+infra/compose/.installed
+.github

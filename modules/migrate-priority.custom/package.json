@@ -1,0 +1,25 @@
+{
+  "name": "@erp4/migrate-priority",
+  "version": "0.0.0",
+  "private": true,
+  "license": "SEE LICENSE IN ../../LICENSE_CUSTOM.md",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@erp4/kernel": "workspace:*",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@erp4/ar": "workspace:*",
+    "@erp4/ledger": "workspace:*",
+    "@erp4/testing": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "fastify": "^5.12.8"
+  }
+}

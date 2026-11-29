@@ -1,0 +1,44 @@
+{
+  "name": "@erp4/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --experimental-strip-types src/main.ts",
+    "start": "node --experimental-strip-types src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node --experimental-strip-types src/db/migrate.ts",
+    "db:seed": "node --experimental-strip-types src/db/seed.ts",
+    "ai:eval": "node --experimental-strip-types src/ai-eval.ts",
+    "auth:set-password": "node --experimental-strip-types src/auth-cli.ts"
+  },
+  "dependencies": {
+    "@engini/sdk": "0.37.0",
+    "@erp4/ai": "workspace:*",
+    "@erp4/ap": "workspace:*",
+    "@erp4/ar": "workspace:*",
+    "@erp4/bank": "workspace:*",
+    "@erp4/entities": "workspace:*",
+    "@erp4/foundations": "workspace:*",
+    "@erp4/inventory": "workspace:*",
+    "@erp4/kernel": "workspace:*",
+    "@erp4/ledger": "workspace:*",
+    "@erp4/licensing": "workspace:*",
+    "@erp4/metadata": "workspace:*",
+    "@erp4/migrate-netsuite": "workspace:*",
+    "@erp4/migrate-priority": "workspace:*",
+    "@erp4/purchasing": "workspace:*",
+    "@erp4/reg-il": "workspace:*",
+    "@erp4/sales": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "decimal.js": "^10.6.0",
+    "fastify": "^5.12.8",
+    "jose": "^6.2.18",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@erp4/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}
