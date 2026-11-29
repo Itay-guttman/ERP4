@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ERP4: the AI-native ERP you run on your own server</title>
+    <meta
+      name="description"
+      content="ERP4 is an AI-native ERP you host yourself: accounting, sales, purchasing, inventory and projects, with a REST API, MCP server and SDK. Hebrew and English. Free for your own business."
+    />
+    <meta property="og:title" content="ERP4: the AI-native ERP you run on your own server" />
+    <meta
+      property="og:description"
+      content="Accounting, sales, purchasing, inventory and projects. Your server, your data, your AI. Free for your own business."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://erp-4.com/" />
+    <link rel="alternate" hreflang="en" href="https://erp-4.com/" />
+    <link rel="alternate" hreflang="he" href="https://erp-4.com/he/" />
+    <link rel="icon" href="assets/mark-light.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/site.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="./">
+          <img class="logo-light" src="assets/mark-light.png" alt="" />
+          <img class="logo-dark" src="assets/mark-dark.png" alt="" />
+          ERP4
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#developers">Developers</a>
+          <a href="#integrations">Integrations</a>
+          <a href="#license">License</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Docs</a>
+        </nav>
+        <div class="nav-end">
+          <a class="lang" href="he/" hreflang="he" lang="he">עברית</a>
+          <a class="btn btn-sm" href="https://upbeat-renewal-production-f64e0803.up.railway.app/"
+            >Sign in</a
+          >
+          <a class="btn btn-sm btn-primary" href="https://github.com/Itay-guttman/ERP4">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"
+              />
+            </svg>
+            Star on GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="wrap">
+          <a class="pill" href="https://github.com/Itay-guttman/ERP4/releases"
+            ><b>New</b> ERP4 0.1 is public. Take it, use it, make it better →</a
+          >
+          <h1>The <span class="accent">AI-native ERP</span> you run on your own server</h1>
+          <p class="lead">
+            Accounting, sales, purchasing, inventory and projects in one system. Your PostgreSQL,
+            your data, the AI you choose. Free for your own business.
+          </p>
+          <div class="cta">
+            <a class="btn btn-primary" href="#start">Get started free</a>
+            <a class="btn" href="https://github.com/Itay-guttman/ERP4">View on GitHub</a>
+          </div>
+          <div class="install" id="install">
+            <code
+              ><span class="prompt">$</span> git clone https://github.com/Itay-guttman/ERP4
+              &amp;&amp; cd ERP4 &amp;&amp; ./scripts/install.sh</code
+            >
+            <button class="copy" type="button" data-copy="install">Copy</button>
+          </div>
+
+          <div class="preview" aria-label="A project board in ERP4 (demo data)">
+            <div class="preview-bar"><i></i><i></i><i></i></div>
+            <div class="preview-body">
+              <div class="side">
+                <div>Home</div>
+                <div>Accounting</div>
+                <div>Sales</div>
+                <div>Purchasing</div>
+                <div>Inventory</div>
+                <div class="on">Projects</div>
+                <div>AI agents</div>
+                <div>Connections</div>
+              </div>
+              <div class="board">
+                <h4>Website relaunch</h4>
+                <div class="group">
+                  <div class="group-title">This week</div>
+                  <div class="row">
+                    <span>Homepage copy</span><span class="avatar">DL</span
+                    ><span class="status s-done">Done</span><span class="muted hide-sm">Dec 2</span>
+                  </div>
+                  <div class="row">
+                    <span>Pricing page</span><span class="avatar">MS</span
+                    ><span class="status s-work">Working on it</span
+                    ><span class="muted hide-sm">Dec 4</span>
+                  </div>
+                  <div class="row">
+                    <span>Invoice template</span><span class="avatar">YR</span
+                    ><span class="status s-stuck">Stuck</span
+                    ><span class="muted hide-sm">Dec 5</span>
+                  </div>
+                </div>
+                <div class="group">
+                  <div class="group-title">Next</div>
+                  <div class="row">
+                    <span>Migrate customers from the old ERP</span><span class="avatar">AK</span
+                    ><span class="status s-work">Working on it</span
+                    ><span class="muted hide-sm">Dec 9</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="features">
+        <div class="wrap">
+          <div class="eyebrow">Everything a company runs on</div>
+          <h2>A complete ERP, not a stack of apps</h2>
+          <p class="section-lead">
+            Books that balance, documents that never change once posted, and screens you shape to
+            your business. Every rule of a real ERP, without the implementer.
+          </p>
+          <div class="grid">
+            <div class="card">
+              <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />
+                </svg>
+              </div>
+              <h3>Accounting</h3>
+              <p>
+                General ledger with immutable postings, periods, trial balance, balance sheet,
+                P&amp;L and multi-currency with FX revaluation.
+              </p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6" />
+                </svg>
+              </div>
+              <h3>Sales and receivables</h3>
+              <p>Orders, deliveries, invoices, receipts, credit notes and customer aging.</p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7h18l-2 10H5L3 7zM8 7V5a4 4 0 0 1 8 0v2" />
+                </svg>
+              </div>
+              <h3>Purchasing and payables</h3>
+              <p>Purchase orders, receipts, vendor bills, payments and withholding tax.</p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 8l9-5 9 5-9 5-9-5zM3 8v8l9 5 9-5V8" />
+                </svg>
+              </div>
+              <h3>Inventory and banking</h3>
+              <p>Stock by warehouse, landed cost, bank accounts and reconciliation.</p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 5h16M4 12h16M4 19h10" />
+                </svg>
+              </div>
+              <h3>Projects and boards</h3>
+              <p>
+                Boards with groups, sub-items, owners, statuses and updates, plus kanban and card
+                views.
+              </p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path
+                    d="M12 3l1.8 4.7L18 9l-4.2 1.3L12 15l-1.8-4.7L6 9l4.2-1.3L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"
+                  />
+                </svg>
+              </div>
+              <h3>Screens by prompt</h3>
+              <p>
+                Describe a screen, field or table in plain words and ERP4 builds it. Nothing changes
+                in your books until you approve.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-alt">
+        <div class="wrap split">
+          <div>
+            <div class="eyebrow">Self-hosted</div>
+            <h2>Your server. Your data. Your AI.</h2>
+            <p class="section-lead">
+              One command installs ERP4 with HTTPS on any Linux server with Docker. Nothing leaves
+              your server unless you connect it.
+            </p>
+            <ul class="checks">
+              <li>
+                <span
+                  ><b>Five minutes to run.</b> The installer creates every password, your company
+                  and a one-time owner link.</span
+                >
+              </li>
+              <li>
+                <span
+                  ><b>Bring your own AI.</b> Claude, OpenAI, Gemini, Azure OpenAI or a model on your
+                  own network. Works without AI too.</span
+                >
+              </li>
+              <li>
+                <span><b>No telemetry.</b> No phone-home, and the license is checked offline.</span>
+              </li>
+              <li>
+                <span
+                  ><b>Hebrew and English</b> from the core, with full right-to-left support.</span
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="code" aria-label="Install commands">
+            <div><span class="c"># on a Linux server with Docker</span></div>
+            <div>git clone https://github.com/Itay-guttman/ERP4</div>
+            <div>cd ERP4 &amp;&amp; ./scripts/install.sh</div>
+            <br />
+            <div><span class="c"># the installer asks for</span></div>
+            <div><span class="k">company</span> <span class="s">"Acme Ltd"</span></div>
+            <div><span class="k">owner</span> <span class="s">"you@acme.com"</span></div>
+            <div>
+              <span class="k">domain</span> <span class="s">"erp.acme.com"</span>
+              <span class="c"># optional, for HTTPS</span>
+            </div>
+            <br />
+            <div><span class="c"># ✓ ERP4 is running. Set your password:</span></div>
+            <div>https://erp.acme.com/?set_password=…</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="developers">
+        <div class="wrap split">
+          <div class="code" aria-label="ERP4 over MCP">
+            <div><span class="c">// Claude Code, Codex or Cursor: one MCP server</span></div>
+            <div>{</div>
+            <div><span class="k">"mcpServers"</span>: {</div>
+            <div>
+              <span class="k">"erp4"</span>: { <span class="k">"type"</span>:
+              <span class="s">"http"</span>,
+            </div>
+            <div>
+              <span class="k">"url"</span>: <span class="s">"https://erp.acme.com/mcp"</span> }
+            </div>
+            <div>}</div>
+            <div>}</div>
+            <br />
+            <div><span class="c">// or the TypeScript SDK and CLI</span></div>
+            <div><span class="k">erp4</span> query ledger.trialBalance asOf=2026-12-31</div>
+          </div>
+          <div>
+            <div class="eyebrow">Headless and AI-native</div>
+            <h2>Every function is an API, a CLI command and an MCP tool</h2>
+            <p class="section-lead">
+              AI agents work with ERP4 directly, under the same rules as people: their own
+              permissions, an approval queue and a full audit log.
+            </p>
+            <ul class="checks">
+              <li>
+                <span><b>REST API and OpenAPI</b> for every command and report.</span>
+              </li>
+              <li>
+                <span><b>MCP server</b> for Claude Code, Codex and Cursor.</span>
+              </li>
+              <li>
+                <span><b>TypeScript SDK and CLI</b> under the MIT license.</span>
+              </li>
+              <li>
+                <span
+                  ><b>AI agents</b> with their own permissions and every action audited in their
+                  name.</span
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="integrations" class="section-alt">
+        <div class="wrap">
+          <div class="engini">
+            <div>
+              <div class="eyebrow">Integrations and automations</div>
+              <h2>Connect ERP4 to everything with Engini</h2>
+              <p class="section-lead">
+                Integrations and automations run through Engini: hundreds of apps, workflows and AI
+                agents. Any ERP4 event can start a workflow, and Engini acts back in ERP4 through
+                the API. Engini has a generous free plan.
+              </p>
+              <div class="cta" style="justify-content: flex-start">
+                <a class="btn btn-brand" href="https://app.engini.io">Open a free Engini account</a>
+                <a class="btn" href="https://engini.ai">About Engini</a>
+              </div>
+            </div>
+            <div class="flow" aria-label="An example workflow">
+              <div><span>When</span>an invoice is issued in ERP4</div>
+              <div><span>Then</span>post it to the team's Slack channel</div>
+              <div><span>And</span>add the customer to your CRM</div>
+              <div><span>And</span>send a reminder if it is unpaid in 30 days</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="israel">
+        <div class="wrap split">
+          <div>
+            <div class="eyebrow">Built in Israel</div>
+            <h2>Israeli regulation and migration, ready</h2>
+            <p class="section-lead">
+              Optional paid modules for companies in Israel and for moving from another ERP.
+            </p>
+            <ul class="checks">
+              <li>
+                <span><b>Unified file (מבנה אחיד)</b> for the Tax Authority.</span>
+              </li>
+              <li>
+                <span><b>VAT reporting (PCN874)</b> and invoice allocation numbers.</span>
+              </li>
+              <li>
+                <span
+                  ><b>Migration from Priority and NetSuite</b>, including Priority's unified file,
+                  with a dry run before every load.</span
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Moving from Priority?</h3>
+            <p>
+              Export the unified file from Priority, drop it into ERP4, and load customers, vendors,
+              items, your chart of accounts, opening balances and the full document archive. Every
+              step is checked first, and a second run never creates duplicates.
+            </p>
+            <span class="tag">Paid module</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="license" class="section-alt">
+        <div class="wrap">
+          <div class="eyebrow">Source-available</div>
+          <h2>Free for your business. Open to your improvements.</h2>
+          <p class="section-lead">
+            ERP4 is not open source in the classic sense: the core is free to use and change for
+            your own business, and the code is open for anyone to read and improve.
+          </p>
+          <div class="lic">
+            <div class="card">
+              <h3>Core: free</h3>
+              <p>
+                The Sustainable Use License, the same license n8n uses. Use and modify it for your
+                own business, personal or non-commercial use.
+              </p>
+            </div>
+            <div class="card">
+              <h3>SDK and CLI: MIT</h3>
+              <p>Build on ERP4 from any project, with no strings attached.</p>
+            </div>
+            <div class="card">
+              <h3>Paid modules</h3>
+              <p>
+                Israeli regulation and migration need a license key. If it lapses, your data stays
+                readable and exportable.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="final" id="start">
+        <div class="wrap">
+          <h2>Take it. Use it. Make it better.</h2>
+          <p class="section-lead">
+            Install ERP4 in five minutes, tell us what is missing, and send back what you build.
+            Modules, screens, reports, translations and regulation for more countries are all
+            welcome.
+          </p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/Itay-guttman/ERP4"
+              >Star on GitHub</a
+            >
+            <a class="btn" href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md"
+              >Install guide</a
+            >
+            <a class="btn" href="https://github.com/Itay-guttman/ERP4/blob/main/CONTRIBUTING.md"
+              >Contribute</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="./">
+          <img class="logo-light" src="assets/mark-light.png" alt="" />
+          <img class="logo-dark" src="assets/mark-dark.png" alt="" />
+          ERP4
+        </a>
+        <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
+        <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Docs</a>
+        <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">License</a>
+        <a href="https://github.com/Itay-guttman/ERP4/security">Security</a>
+        <a href="he/" hreflang="he" lang="he">עברית</a>
+        <span class="end">Built by <a href="https://github.com/Itay-guttman">Itay Guttman</a></span>
+      </div>
+    </footer>
+
+    <script>
+      document.querySelectorAll('[data-copy]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const text = document.getElementById(b.dataset.copy).querySelector('code').innerText;
+          navigator.clipboard.writeText(text.replace(/^\$\s*/, '')).then(() => {
+            const t = b.textContent;
+            b.textContent = b.dataset.done || 'Copied';
+            setTimeout(() => (b.textContent = t), 1500);
+          });
+        }),
+      );
+    </script>
+  </body>
+</html>
