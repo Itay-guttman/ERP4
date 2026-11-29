@@ -2,8 +2,11 @@ import { IDS } from './forms.ts';
 import type { PoolClient } from 'pg';
 import {
   checkEntity,
+  checkPeople,
   createRow,
+  countRows,
   createSchema,
+  EntityNotFound,
   listRows,
   updateRow,
   updateSchema,
@@ -12,6 +15,12 @@ import {
   type ModuleDef,
 } from '@erp4/entities';
 import { z } from 'zod';
+
+const tableOf = (name: string) =>
+  name
+    .split('.')
+    .map((p) => `"${p}"`)
+    .join('.');
 
 /** The company's own columns on an entity. */
 async function customDefs(
@@ -22,7 +31,7 @@ async function customDefs(
   if (e.customizable === false) return [];
   return (
     await c.query<CustomFieldDef>(
-      'select key, type, label, options from ui.custom_field where company_id = $1 and entity = $2',
+      'select key, type, label, options from ui.custom_field where company_id = $1 and entity = $2 and archived_at is null',
       [companyId, e.name],
     )
   ).rows;
@@ -45,6 +54,29 @@ export const CORE_REFS: Record<string, { query: string; display: string }> = {
  * so REST, OpenAPI and MCP expose them. GET /v1/ui/modules describes the pages.
  */
 export function registerModules(deps: Deps, modules: ModuleDef[]): void {
+  const all = modules.flatMap((m) => m.entities);
+  const byName = new Map(all.map((e) => [e.name, e]));
+  /** Nothing new hangs under an archived record (a sub-item under an archived task). */
+  const liveRefs = async (c: PoolClient, e: EntityDef, x: Record<string, unknown>) => {
+    for (const f of e.fields) {
+      const target = f.type === 'ref' && f.ref ? byName.get(f.ref) : undefined;
+      if (!target?.archivable || typeof x[f.key] !== 'string') continue;
+      const r = await c.query(
+        `select 1 from ${tableOf(target.name)} where id = $1 and company_id = $2 and archived_at is null for share`,
+        [x[f.key], x['companyId']],
+      );
+      if (!r.rowCount) throw new EntityNotFound(`${target.label.en} not found (or archived)`);
+    }
+  };
+  /** Archiving a record archives what hangs under it, with the same time, so restore brings back exactly those. */
+  const childrenOf = (e: EntityDef) =>
+    all.flatMap((ch) =>
+      ch.archivable
+        ? ch.fields
+            .filter((f) => f.type === 'ref' && f.ref === e.name)
+            .map((f) => ({ table: tableOf(ch.name), field: f.key }))
+        : [],
+    );
   for (const m of modules) {
     for (const e of m.entities) {
       checkEntity(e);
@@ -55,8 +87,12 @@ export function registerModules(deps: Deps, modules: ModuleDef[]): void {
         input: createSchema(e),
         operationKey: false,
         entity: e.name,
-        handle: async (c: PoolClient, x, by) =>
-          createRow(c, e, x, by, await customDefs(c, x.companyId, e)),
+        handle: async (c: PoolClient, x, by) => {
+          const defs = await customDefs(c, x.companyId, e);
+          await liveRefs(c, e, x);
+          await checkPeople(c, x.companyId, x['custom'] as Record<string, unknown>, defs);
+          return createRow(c, e, x, by, defs);
+        },
         recordId: (r) => r.id,
         after: (_r, x) => x,
       });
@@ -67,10 +103,79 @@ export function registerModules(deps: Deps, modules: ModuleDef[]): void {
         input: updateSchema(e),
         operationKey: false,
         entity: e.name,
-        handle: async (c: PoolClient, x) => updateRow(c, e, x, await customDefs(c, x.companyId, e)),
+        handle: async (c: PoolClient, x) => {
+          const defs = await customDefs(c, x.companyId, e);
+          await liveRefs(c, e, x);
+          await checkPeople(c, x.companyId, x['custom'] as Record<string, unknown>, defs);
+          return updateRow(c, e, x, defs);
+        },
         recordId: (r) => r.id,
         after: (_r, x) => x,
       });
+      if (e.archivable)
+        for (const [verb, what] of [
+          ['archive', 'Archive a'],
+          ['restore', 'Restore an archived'],
+        ] as const)
+          defineCommand(deps, {
+            name: `${e.name}.${verb}`,
+            module: m.key,
+            summary: `${what} ${e.label.en.toLowerCase()} (archived records are hidden from lists, never deleted).`,
+            input: z.object({ companyId: z.uuid(), id: z.uuid() }),
+            operationKey: false,
+            entity: e.name,
+            handle: async (c: PoolClient, x) => {
+              const table = tableOf(e.name);
+              const before = await c.query<{ archived_at: Date | null }>(
+                `select archived_at from ${table} where id = $1 and company_id = $2 for update`,
+                [x.id, x.companyId],
+              );
+              const row = before.rows[0];
+              if (!row) throw new EntityNotFound(`${e.label.en} not found`);
+              const cascaded: string[] = [];
+              if (verb === 'archive') {
+                // Already archived: keep its time (its sub-items were archived with it).
+                if (row.archived_at) return { id: x.id, cascaded: [] as string[] };
+                await c.query(
+                  `update ${table} set archived_at = now() where id = $1 and company_id = $2`,
+                  [x.id, x.companyId],
+                );
+                for (const ch of childrenOf(e))
+                  for (const r of (
+                    await c.query<{ id: string }>(
+                      `update ${ch.table} set archived_at = now() where company_id = $1 and "${ch.field}" = $2 and archived_at is null returning id`,
+                      [x.companyId, x.id],
+                    )
+                  ).rows)
+                    cascaded.push(`${ch.table}:${r.id}`);
+              } else {
+                if (!row.archived_at) return { id: x.id, cascaded: [] as string[] };
+                // A sub-item comes back only under a live parent.
+                const whole = await c.query<{ r: Record<string, unknown> }>(
+                  `select to_jsonb(t) as r from ${table} t where id = $1 and company_id = $2`,
+                  [x.id, x.companyId],
+                );
+                await liveRefs(c, e, { ...whole.rows[0]?.r, companyId: x.companyId });
+                // Children archived at the parent's exact time (compared in SQL, to the microsecond).
+                for (const ch of childrenOf(e))
+                  for (const r of (
+                    await c.query<{ id: string }>(
+                      `update ${ch.table} set archived_at = null where company_id = $1 and "${ch.field}" = $2
+                       and archived_at = (select archived_at from ${table} where id = $2 and company_id = $1) returning id`,
+                      [x.companyId, x.id],
+                    )
+                  ).rows)
+                    cascaded.push(`${ch.table}:${r.id}`);
+                await c.query(
+                  `update ${table} set archived_at = null where id = $1 and company_id = $2`,
+                  [x.id, x.companyId],
+                );
+              }
+              return { id: x.id, cascaded };
+            },
+            recordId: (r) => r.id,
+            after: (r, x) => ({ ...x, cascaded: r.cascaded }),
+          });
       defineQuery(deps, {
         name: `${e.name}.list`,
         module: m.key,
@@ -87,17 +192,26 @@ export function registerModules(deps: Deps, modules: ModuleDef[]): void {
           q: z.string().max(100).optional(),
           all: z.enum(['1']).optional(),
           ids: IDS.optional(),
+          /** count=1 with a parent: just how many rows (the number on a sub-screen tab). */
+          count: z.enum(['1']).optional(),
         }),
-        run: (c, p) =>
-          listRows(
-            c,
-            e,
-            p.companyId,
-            p.parentField && p.parentId ? { field: p.parentField, id: p.parentId } : undefined,
-            p.q || undefined,
-            p.all ? 50_000 : 1000,
-            p.ids?.split(','),
-          ),
+        run: async (c, p) =>
+          p.count && p.parentField && p.parentId
+            ? {
+                count: await countRows(c, e, p.companyId, {
+                  field: p.parentField,
+                  id: p.parentId,
+                }),
+              }
+            : listRows(
+                c,
+                e,
+                p.companyId,
+                p.parentField && p.parentId ? { field: p.parentField, id: p.parentId } : undefined,
+                p.q || undefined,
+                p.all ? 50_000 : 1000,
+                p.ids?.split(','),
+              ),
       });
     }
   }

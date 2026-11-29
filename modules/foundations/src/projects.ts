@@ -51,6 +51,7 @@ export const projects: ModuleDef = {
       label: L('משימה', 'Task'),
       plural: L('משימות', 'Tasks'),
       display: 'title',
+      archivable: true,
       fields: [
         text('title', 'משימה', 'Item', { required: true }),
         ref('project_id', 'פרויקט', 'Project', 'proj.project', { required: true }),
@@ -82,6 +83,7 @@ export const projects: ModuleDef = {
       label: L('תת-משימה', 'Sub-item'),
       plural: L('תתי-משימות', 'Sub-items'),
       display: 'title',
+      archivable: true,
       fields: [
         text('title', 'תת-משימה', 'Sub-item', { required: true }),
         ref('task_id', 'משימה', 'Task', 'proj.task', { required: true }),

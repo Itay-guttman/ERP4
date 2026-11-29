@@ -84,7 +84,25 @@ export async function loadIdentity(): Promise<Identity> {
   if (r.status === 401) throw new Error('login');
   if (!r.ok) throw new Error('no-identity');
   identity = (await r.json()) as Identity;
+  // The company picked in the switcher, while the person still belongs to it.
+  try {
+    const chosen = localStorage.getItem('erp4.company');
+    if (chosen && identity.companyIds.includes(chosen)) identity.companyId = chosen;
+  } catch {
+    // Storage blocked: the first company opens.
+  }
   return identity;
+}
+
+/** Opens another company (the switcher); the page reloads so every screen reads it fresh. */
+export function switchCompany(id: string): void {
+  try {
+    localStorage.setItem('erp4.company', id);
+  } catch {
+    // Storage blocked: only this page view switches.
+  }
+  if (identity) identity.companyId = id;
+  window.location.reload();
 }
 
 /** After login or logout: ask again. */

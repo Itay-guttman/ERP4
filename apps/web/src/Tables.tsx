@@ -95,6 +95,7 @@ const STUDIO_TYPE: Record<CustomType, string> = {
   phone: 'phone',
   url: 'url',
   rating: 'rating',
+  people: 'person',
 };
 const STATUS_CHOICES = [
   { key: 'todo', he: 'לא התחיל', en: 'Not started', color: 'gray' },

@@ -48,6 +48,17 @@ export default tseslint.config(
     },
   },
   {
+    // ERP4 apps (the starter kit and the examples) are plain Node.js with no build step.
+    files: ['packages/create-erp4-app/**/*.js', 'examples/**/*.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['fetch', 'URL', 'URLSearchParams', 'console', 'process', 'setInterval', 'setTimeout'].map(
+          (g) => [g, 'readonly'],
+        ),
+      ),
+    },
+  },
+  {
     files: ['**/*.test.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },

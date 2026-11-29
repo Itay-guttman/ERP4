@@ -40,6 +40,8 @@ export interface EntityDef {
   orderBy?: string;
   /** Companies may add their own columns (default true). */
   customizable?: boolean;
+  /** Records are archived and restored (`archived_at`), never deleted; lists hide archived ones. */
+  archivable?: boolean;
 }
 
 /** A column a company added to an entity (ui.custom_field); values live in the row's `custom`. */
@@ -56,6 +58,7 @@ export interface CustomFieldDef {
     | 'email'
     | 'phone'
     | 'url'
+    | 'people'
     | 'rating';
   label: Localized;
   options?: { value: string; label: Localized; color?: string }[];
@@ -96,7 +99,34 @@ function customSchema(f: CustomFieldDef): z.ZodType {
       return z.url({ protocol: /^https?$/ }).max(1000);
     case 'rating':
       return z.number().int().min(0).max(5);
+    case 'people':
+      return z.uuid();
   }
+}
+
+/** People columns hold employees of the same company, nobody else. */
+export async function checkPeople(
+  c: PoolClient,
+  companyId: string,
+  values: Record<string, unknown> | undefined,
+  defs: CustomFieldDef[],
+): Promise<void> {
+  if (!values) return;
+  const ids = [
+    ...new Set(
+      defs
+        .filter((d) => d.type === 'people')
+        .map((d) => values[d.key])
+        .filter((v): v is string => typeof v === 'string'),
+    ),
+  ];
+  if (!ids.length) return;
+  const r = await c.query<{ n: number }>(
+    'select count(*)::int as n from hr.employee where company_id = $1 and id = any ($2::uuid[])',
+    [companyId, ids],
+  );
+  if ((r.rows[0]?.n ?? 0) !== ids.length)
+    throw new CustomValueError('a People column holds an employee of this company');
 }
 
 /** Checks custom values against the company's column definitions; null clears a value. */
@@ -185,11 +215,18 @@ function fieldSchema(f: FieldDef): z.ZodType {
   }
 }
 
+/** A required text field (a title, a name) cannot be blank. */
+function requiredText(f: FieldDef, s: z.ZodType): z.ZodType {
+  return f.required && (f.type === 'text' || f.type === 'longtext')
+    ? s.refine((v) => typeof v === 'string' && v.trim() !== '', 'cannot be empty')
+    : s;
+}
+
 /** Create input: required fields must be present; optional ones may be null or absent. */
 export function createSchema(e: EntityDef) {
   const shape: Record<string, z.ZodType> = { companyId: z.uuid() };
   for (const f of e.fields) {
-    const s = fieldSchema(f);
+    const s = requiredText(f, fieldSchema(f));
     shape[f.key] = f.required ? s : s.nullable().optional();
   }
   if (e.customizable !== false) shape['custom'] = customInput;
@@ -201,7 +238,7 @@ export function createSchema(e: EntityDef) {
 export function updateSchema(e: EntityDef) {
   const shape: Record<string, z.ZodType> = { companyId: z.uuid(), id: z.uuid() };
   for (const f of e.fields) {
-    const s = fieldSchema(f);
+    const s = requiredText(f, fieldSchema(f));
     shape[f.key] = (f.required ? s : s.nullable()).optional();
   }
   if (e.customizable !== false) shape['custom'] = customInput;
@@ -260,10 +297,10 @@ export async function updateRow(
   }
   if (!sets.length) return { id: String(x.id) };
   const r = await c.query<{ id: string }>(
-    `update ${quote(e.name)} set ${sets.join(', ')} where id = $1 and company_id = $2 returning id`,
+    `update ${quote(e.name)} set ${sets.join(', ')} where id = $1 and company_id = $2${e.archivable ? ' and archived_at is null' : ''} returning id`,
     vals,
   );
-  if (!r.rows[0]) throw new EntityNotFound(`${e.label.en} not found`);
+  if (!r.rows[0]) throw new EntityNotFound(`${e.label.en} not found (or archived)`);
   return { id: r.rows[0].id };
 }
 
@@ -292,7 +329,7 @@ export async function listRows(
   const order = e.orderBy && KEY.test(e.orderBy) ? `"${e.orderBy}"` : 'created_at desc';
   return (
     await c.query(
-      `select ${select} from ${quote(e.name)} t where company_id = $1${ref ? ` and "${ref.key}" = $2` : ''}${q ? ` and t::text ilike $${ref ? 3 : 2}` : ''}${ids ? ` and id = any ($${2 + (ref ? 1 : 0) + (q ? 1 : 0)}::uuid[])` : ''} order by ${order} limit ${Math.min(Math.max(1, Math.trunc(max)), 50_000)}`,
+      `select ${select} from ${quote(e.name)} t where company_id = $1${ref ? ` and "${ref.key}" = $2` : ''}${q ? ` and t::text ilike $${ref ? 3 : 2}` : ''}${ids ? ` and id = any ($${2 + (ref ? 1 : 0) + (q ? 1 : 0)}::uuid[])` : ''}${e.archivable && !ids ? ' and archived_at is null' : ''} order by ${order} limit ${Math.min(Math.max(1, Math.trunc(max)), 50_000)}`,
       [
         companyId,
         ...(ref && parent ? [parent.id] : []),
@@ -301,6 +338,22 @@ export async function listRows(
       ],
     )
   ).rows;
+}
+
+/** How many rows a child screen has under one parent (the count on its tab). */
+export async function countRows(
+  c: PoolClient,
+  e: EntityDef,
+  companyId: string,
+  parent: { field: string; id: string },
+): Promise<number> {
+  const ref = e.fields.find((f) => f.key === parent.field && f.type === 'ref');
+  if (!ref) throw new EntityNotFound(`${e.name} has no reference ${parent.field}`);
+  const r = await c.query<{ n: string }>(
+    `select count(*)::text as n from ${quote(e.name)} where company_id = $1 and "${ref.key}" = $2${e.archivable ? ' and archived_at is null' : ''}`,
+    [companyId, parent.id],
+  );
+  return Number(r.rows[0]?.n ?? 0);
 }
 
 export class EntityNotFound extends Error {}

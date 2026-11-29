@@ -1,6 +1,12 @@
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
-import { checkCustom, EntityNotFound, type CustomFieldDef, type FieldDef } from '@erp4/entities';
+import {
+  checkCustom,
+  checkPeople,
+  EntityNotFound,
+  type CustomFieldDef,
+  type FieldDef,
+} from '@erp4/entities';
 import { deliver, invoiceDeliveries, SalesError } from '@erp4/sales';
 import { receiveGoods } from '@erp4/purchasing';
 import { setBom } from '@erp4/inventory';
@@ -1092,6 +1098,22 @@ const LEGACY_FIELD = {
 export const IDS = z.string().regex(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,999}$/i);
 const IDENT = /^[a-z][a-z0-9_]{0,62}$/;
 
+/** How many rows of a form belong to one parent (the count on a sub-screen tab). */
+export async function countForm(
+  c: PoolClient,
+  f: FormDef,
+  companyId: string,
+  parent: { field: string; id: string },
+): Promise<number> {
+  const pf = f.fields.find((x) => x.key === parent.field && x.type === 'ref');
+  if (!pf) throw new EntityNotFound(`${f.name} has no reference ${parent.field}`);
+  const r = await c.query<{ n: string }>(
+    `select count(*)::text as n from (${f.sql}) t where t.company_id = $1 and t."${pf.key}" = $2`,
+    [companyId, parent.id],
+  );
+  return Number(r.rows[0]?.n ?? 0);
+}
+
 export function listForm(
   c: PoolClient,
   f: FormDef,
@@ -1152,17 +1174,21 @@ export function registerForms(deps: Deps): void {
         all: z.enum(['1']).optional(),
         /** Drill-down: these records (comma-separated ids, up to 1,000). */
         ids: IDS.optional(),
+        /** count=1 with a parent: just how many rows (the number on a sub-screen tab). */
+        count: z.enum(['1']).optional(),
       }),
-      run: (c, p) =>
-        listForm(
-          c,
-          f,
-          p.companyId,
-          p.parentField && p.parentId ? { field: p.parentField, id: p.parentId } : undefined,
-          p.q || undefined,
-          p.all ? 50_000 : 1000,
-          p.ids?.split(','),
-        ),
+      run: async (c, p) =>
+        p.count && p.parentField && p.parentId
+          ? { count: await countForm(c, f, p.companyId, { field: p.parentField, id: p.parentId }) }
+          : listForm(
+              c,
+              f,
+              p.companyId,
+              p.parentField && p.parentId ? { field: p.parentField, id: p.parentId } : undefined,
+              p.q || undefined,
+              p.all ? 50_000 : 1000,
+              p.ids?.split(','),
+            ),
     });
   }
   deps.app.get('/v1/forms', async (req, reply) => {
@@ -1376,11 +1402,12 @@ export function registerForms(deps: Deps): void {
       if (!table) throw new EntityNotFound(`${x.form} cannot take added columns`);
       const defs = (
         await c.query<CustomFieldDef>(
-          'select key, type, label, options from ui.custom_field where company_id = $1 and entity = $2',
+          'select key, type, label, options from ui.custom_field where company_id = $1 and entity = $2 and archived_at is null',
           [x.companyId, x.form],
         )
       ).rows;
       const values = checkCustom(x.custom, defs) ?? {};
+      await checkPeople(c, x.companyId, values, defs);
       const r = await c.query(
         `update ${table} set custom = custom || $3::jsonb where id = $1 and company_id = $2 returning id`,
         [x.id, x.companyId, JSON.stringify(values)],

@@ -16,6 +16,26 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://erp-4.com/de/" />
+    <meta property="og:site_name" content="ERP4" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ERP4: Das ERP, das dir gehört" />
+    <meta
+      name="twitter:description"
+      content="Ein KI-natives ERP auf deinem eigenen Server. Deine Datenbank, deine KI, deine Regeln."
+    />
+    <meta name="theme-color" content="#000000" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ERP4",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Linux, Docker",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://erp-4.com/",
+        "author": { "@type": "Person", "name": "Itay Guttman" }
+      }
+    </script>
     <link rel="alternate" hreflang="en" href="https://erp-4.com/" />
     <link rel="alternate" hreflang="es" href="https://erp-4.com/es/" />
     <link rel="alternate" hreflang="de" href="https://erp-4.com/de/" />
@@ -27,7 +47,7 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../assets/site.css" />
+    <link rel="stylesheet" href="../assets/site.css?v=2" />
   </head>
   <body>
     <header>
@@ -35,10 +55,11 @@
         <a href="../" aria-label="ERP4 Startseite"><span class="wordmark"></span></a>
         <nav class="links" aria-label="Hauptmenü">
           <a href="#product">Produkt</a>
+          <a href="#boards">Boards</a>
           <a href="#tour">Rundgang</a>
+          <a href="#apps">Apps</a>
           <a href="#agents">Agenten</a>
           <a href="#integrations">Integrationen</a>
-          <a href="#license">Lizenz</a>
           <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Doku</a>
         </nav>
         <div class="end">
@@ -84,9 +105,7 @@
     <main>
       <div class="hero">
         <div class="wrap">
-          <a class="kicker" href="https://github.com/Itay-guttman/ERP4/releases"
-            ><i></i>v0.1 · jetzt öffentlich auf GitHub</a
-          >
+          <a class="kicker" href="#apps"><i></i>Neu: Boards, Unterbildschirme und Apps</a>
           <h1>Das ERP, das dir gehört.<br /><span class="soft">Gebaut für KI-Agenten.</span></h1>
           <p class="sub">
             Buchhaltung, Vertrieb, Einkauf, Lager und Projekte in einem System, das auf deinem Server läuft, mit deiner Datenbank und dem Modell deiner Wahl. Kostenlos für dein eigenes Unternehmen.
@@ -226,6 +245,94 @@
         </div>
       </section>
 
+      <section id="boards">
+        <div class="wrap">
+          <div class="label">Boards und Bildschirme</div>
+          <h2>Arbeiten wie in monday. <span class="soft">Eintauchen wie in Priority.</span></h2>
+          <p class="lede">
+            Boards, die Ihr Team gern nutzt, auf den Daten, denen Ihre Buchhaltung vertraut. Jeder Bildschirm öffnet die Datensätze darunter, so tief wie Ihre Daten reichen.
+          </p>
+          <div class="duo">
+            <figure class="mock" aria-label="Ein Board mit Gruppen, Verantwortlichen, Status und Unterelementen">
+              <div class="mock-head">
+                <b>Neueröffnung der Filiale</b><span class="tag">Aktiv</span> <span class="grow"></span
+                ><span class="ghost">+ Neues Element</span>
+              </div>
+              <div class="grp">
+                <div class="grp-name">Diese Woche</div>
+                <div class="brow bh">
+                  <span>Element</span><span>Verantwortlich</span><span>Status</span><span>Fällig</span>
+                </div>
+                <div class="brow">
+                  <span>Mietvertrag unterschreiben</span><span class="av a1">EJ</span
+                  ><span class="st done">Erledigt</span><span>2. Dez.</span>
+                </div>
+                <div class="brow">
+                  <span><i class="chev">&#8250;</i>Espressomaschinen bestellen <em>3</em></span
+                  ><span class="av a2">MS</span><span class="st work">In Arbeit</span
+                  ><span>5. Dez.</span>
+                </div>
+                <div class="brow subrow">
+                  <span>Drei Angebote einholen</span><span class="av a3">SD</span
+                  ><span class="st done">Erledigt</span><span>3. Dez.</span>
+                </div>
+                <div class="brow">
+                  <span>Regale montieren</span><span class="av a4">DM</span
+                  ><span class="st stuck">Blockiert</span><span>9. Dez.</span>
+                </div>
+                <div class="brow add"><span>+ Element hinzufügen</span></div>
+                <div class="sumbar">
+                  <i style="flex: 2" class="done"></i><i style="flex: 1" class="work"></i
+                  ><i style="flex: 1" class="stuck"></i>
+                </div>
+              </div>
+              <figcaption>
+                Elemente direkt in der Tabelle anlegen, Spalten jedes Typs aus der Kopfzeile, Verantwortliche, Status mit eigenen Labels, Unterelemente und Rückgängig.
+              </figcaption>
+            </figure>
+            <figure
+              class="mock"
+              aria-label="Ein Kunde mit seinen Aufträgen und ein Auftrag mit seinen Positionen"
+            >
+              <div class="crumbs">
+                <span>Kunde: <b>Golden Gate Bakery</b></span
+                ><i>&#8250;</i><span>Auftrag: <b>#1042</b></span
+                ><i>&#8250;</i><b>Positionen</b>
+              </div>
+              <div class="tabs">
+                <span class="on">Aufträge <em>4</em></span
+                ><span>Rechnungen <em>3</em></span
+                ><span>Zahlungseingänge <em>2</em></span
+                ><span>Aktivitäten <em>0</em></span>
+              </div>
+              <div class="lvl">
+                <div class="brow bh"><span>Auftrag</span><span>Datum</span><span>Summe</span></div>
+                <div class="brow sel">
+                  <span>#1042</span><span>1. Dez.</span><span>4.450,00</span>
+                </div>
+                <div class="brow"><span>#1037</span><span>24. Nov.</span><span>1.800,00</span></div>
+                <div class="lvl inner">
+                  <div class="tabs">
+                    <span class="on">Positionen <em>2</em></span
+                    ><span>Lieferungen <em>1</em></span>
+                  </div>
+                  <div class="brow bh"><span>Element</span><span>Menge</span><span>Preis</span></div>
+                  <div class="brow">
+                    <span>ESP-100 Espressomaschine</span><span>1</span><span>2.690,00</span>
+                  </div>
+                  <div class="brow">
+                    <span>CUP-1000 Pappbecher</span><span>8</span><span>220,00</span>
+                  </div>
+                </div>
+              </div>
+              <figcaption>
+                Eltern-, Kind- und Enkelbildschirme mit Anzahl auf jedem Reiter. Jedes Unternehmen wählt, welche Unterbildschirme erscheinen und in welcher Reihenfolge.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
       <section id="tour">
         <div class="wrap">
           <div class="label">Rundgang</div>
@@ -307,6 +414,65 @@ $ erp4 run ar.createCustomer code=C9 nameEn=Globex currency=USD
         </div>
       </section>
 
+      <section id="apps">
+        <div class="wrap">
+          <div class="label">Apps</div>
+          <h2>Bauen Sie eigene Apps auf ERP4. <span class="soft">Betreiben Sie sie überall.</span></h2>
+          <p class="lede">
+            Eine Lager-App für die Halle, eine Außendienst-App für Techniker, ein Portal für Ihre Kunden. Apps sind eigene Dienste, die nur über die API mit ERP4 arbeiten, daher gelten alle Regeln, Berechtigungen und das Audit-Protokoll weiter.
+          </p>
+          <div class="two apps">
+            <div class="term">
+              <pre>$ npm create erp4-app@latest field-service
+
+Created Field Service in field-service
+
+$ ls field-service
+app.js  erp4.js  erp4-app.json  server.js  Dockerfile
+
+$ cd field-service &amp;&amp; ERP4_URL=https://erp.acme.com npm start
+<span class="s">Field Service on http://localhost:4310</span></pre>
+            </div>
+            <div>
+              <ul class="points">
+                <li>
+                  <span>01</span
+                  ><span
+                    ><b>Erstellen</b> Sie eine App mit einem Befehl. Keine Abhängigkeiten, kein Build-Schritt.</span
+                  >
+                </li>
+                <li>
+                  <span>02</span
+                  ><span
+                    ><b>Installieren</b> Sie sie in ERP4: ein Inhaber prüft den angefragten Zugriff, die Menüeinträge und die Spalten, die sie hinzufügt.</span
+                  >
+                </li>
+                <li>
+                  <span>03</span
+                  ><span
+                    ><b>Genehmigen</b> Sie den Zugriff bei der Anmeldung: jede Person wählt Unternehmen und Zugriff und kann ihn jederzeit widerrufen.</span
+                  >
+                </li>
+              </ul>
+              <a class="appcard" href="https://github.com/Itay-guttman/ERP4/tree/main/examples/wms">
+                <span class="appicon">W</span>
+                <span>
+                  <b>ERP4 WMS</b>
+                  <span class="soft"
+                    >Referenz-App: Kommissionierlisten nach Lagerplatz, Kommissionierstatus und Bestand, auf dem Handy.</span
+                  >
+                </span>
+                <span class="arrow">&#8599;</span>
+              </a>
+              <p class="note">
+                Verbindungen einer App zu anderen Systemen laufen über
+                <a href="https://engini.ai">Engini</a>, wie jede ERP4-Integration.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="selfhost">
         <div class="wrap two">
           <div class="term">
@@ -338,6 +504,12 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
               <li>
                 <span>03</span
                 ><span><b>Englisch und Hebräisch</b> von Grund auf, mit voller Rechts-nach-links-Unterstützung.</span>
+              </li>
+              <li>
+                <span>04</span
+                ><span
+                  ><b>Ein Demo-Unternehmen</b> mit Beispieldaten in jeder neuen Installation, zum gefahrlosen Ausprobieren.</span
+                >
               </li>
             </ul>
           </div>
@@ -377,7 +549,7 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
               </p>
             </div>
             <div>
-              <h3>SDK und CLI: MIT</h3>
+              <h3>SDK, CLI und App-Kit: MIT</h3>
               <p>Baue auf ERP4 aus jedem Projekt, ohne Bedingungen.</p>
             </div>
             <div>
@@ -386,6 +558,53 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
                 Module für Regulierung und Migration brauchen einen Schlüssel. Läuft er ab, bleiben deine Daten lesbar und exportierbar.
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="wrap faq">
+          <div>
+            <div class="label">FAQ</div>
+            <h2>Fragen, <span class="soft">beantwortet.</span></h2>
+          </div>
+          <div class="qa">
+            <details>
+              <summary>Ist ERP4 Open Source?</summary>
+              <p>
+                Der Quellcode ist offen einsehbar. Der Kern nutzt die Sustainable Use License, wie n8n: jede Zeile lesen, betreiben und für Ihr eigenes Unternehmen ändern, kostenlos. SDK, CLI und das App-Starterkit stehen unter MIT.
+              </p>
+            </details>
+            <details>
+              <summary>Wo liegen meine Daten?</summary>
+              <p>
+                Auf Ihrem Server, in Ihrer PostgreSQL-Datenbank. ERP4 sendet nichts nach Hause, und die Lizenz wird offline geprüft.
+              </p>
+            </details>
+            <details>
+              <summary>Mit welchen KI-Modellen arbeitet es?</summary>
+              <p>
+                Mit dem, das Sie wählen: Claude, OpenAI, Gemini, Azure oder ein Modell in Ihrem eigenen Netz. Agenten arbeiten mit denselben Berechtigungen, Freigaben und demselben Audit wie Menschen.
+              </p>
+            </details>
+            <details>
+              <summary>Kann ich von meinem bisherigen ERP wechseln?</summary>
+              <p>
+                Ja. ERP4 importiert Kunden, Lieferanten, Artikel, Kontenplan, Eröffnungssalden und Historie, einschließlich der israelischen Einheitsdatei aus Priority und anderen.
+              </p>
+            </details>
+            <details>
+              <summary>Wie verbinde ich es mit anderen Systemen?</summary>
+              <p>
+                Über Engini: Hunderte Apps, Workflows und KI-Agenten, ausgelöst durch jedes ERP4-Ereignis, mit kostenlosem Plan. Um ERP4 selbst zu erweitern, bauen Sie eine App auf seiner API.
+              </p>
+            </details>
+            <details>
+              <summary>Was kostet es?</summary>
+              <p>
+                Der Kern ist für Ihr eigenes Unternehmen kostenlos. Regulierungs- und Migrationsmodule brauchen einen kostenpflichtigen Schlüssel; läuft er ab, bleiben Ihre Daten lesbar und exportierbar.
+              </p>
+            </details>
           </div>
         </div>
       </section>
@@ -407,18 +626,58 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
     </main>
 
     <footer>
-      <div class="wrap foot">
-        <span class="wordmark" aria-label="ERP4"></span>
-        <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
-        <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Doku</a>
-        <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">Lizenz</a>
-        <a href="../privacy.html">Datenschutz</a>
-        <span class="by">Gebaut von <a href="https://github.com/Itay-guttman">Itay Guttman</a></span>
+      <div class="wrap footer">
+        <div class="fcol brand">
+          <span class="wordmark" aria-label="ERP4"></span>
+          <p>Das ERP, das Ihnen gehört. Gebaut für KI-Agenten.</p>
+          <span class="by"
+            >Gebaut von <a href="https://github.com/Itay-guttman">Itay Guttman</a></span
+          >
+        </div>
+        <div class="fcol">
+          <h3>Produkt</h3>
+          <a href="#product">Module</a>
+          <a href="#boards">Boards</a>
+          <a href="#tour">Rundgang</a>
+          <a href="#apps">Apps</a>
+        </div>
+        <div class="fcol">
+          <h3>Entwickler</h3>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Selbst hosten</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/apps.md">App bauen</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/sdk-cli.md">SDK und CLI</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/CONTRIBUTING.md">Mitmachen</a>
+        </div>
+        <div class="fcol">
+          <h3>Rechtliches</h3>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">Lizenz</a>
+          <a href="../privacy.html">Datenschutz</a>
+          <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
+        </div>
       </div>
     </footer>
 
-    <script src="../assets/tour.js" defer></script>
+    <script src="../assets/tour.js?v=2" defer></script>
     <script>
+      if (
+        'IntersectionObserver' in window &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const io = new IntersectionObserver(
+          (es) =>
+            es.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('in');
+                io.unobserve(e.target);
+              }
+            }),
+          { rootMargin: '0px 0px -10% 0px' },
+        );
+        document.querySelectorAll('main section > .wrap').forEach((el) => {
+          el.classList.add('reveal');
+          io.observe(el);
+        });
+      }
       document.addEventListener('click', (e) => {
         document.querySelectorAll('details.langs[open]').forEach((d) => {
           if (!d.contains(e.target)) d.open = false;

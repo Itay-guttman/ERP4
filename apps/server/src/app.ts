@@ -41,6 +41,8 @@ import {
   type Deps,
 } from './api-surface.ts';
 import { registerAgentAccess, resolveToken } from './agent-access.ts';
+import { registerApps } from './apps.ts';
+import { registerDemo } from './demo.ts';
 import { registerFoundations } from './modules-routes.ts';
 import { registerMigration } from './migration.ts';
 import { registerOpening } from './opening-routes.ts';
@@ -495,6 +497,8 @@ export function buildApp(
   registerNotifications(deps);
   startIntegrationWorker(app, deps);
   registerFoundations(deps);
+  registerApps(deps);
+  registerDemo(deps);
   registerOpening(deps);
   registerMigration(deps);
   registerExcelMigration(deps);

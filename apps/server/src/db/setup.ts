@@ -1,20 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { setupAp } from '@erp4/ap';
-import { setupAr } from '@erp4/ar';
-import { setupInventory } from '@erp4/inventory';
-import { setupCompanyLedger } from '@erp4/ledger';
-import { setupPurchasing } from '@erp4/purchasing';
-import { setupSales } from '@erp4/sales';
+import { ensureDemoCompany, setupBooks } from './provision.ts';
 
 /**
  * First run on a new installation: the company, its books (chart of accounts, AR, AP, inventory,
- * purchasing, sales), and its owner, who is the installation admin. No password passes through
+ * purchasing, sales), its owner, who is the installation admin, and a demo company with sample
+ * data in the owner's language (--no-demo to skip). No password passes through
  * here: it prints a one-time link (72 hours) where the owner sets their own password.
  *
  *   DATABASE_OWNER_URL=… node --experimental-strip-types src/db/setup.ts \
  *     --company "Acme Ltd" --email owner@acme.co.il [--name "Dana"] [--vat 514000000] \
- *     [--country IL] [--currency ILS]
+ *     [--country IL] [--currency ILS] [--lang he|en] [--demo | --no-demo]
  *
  * Running it again with the same company code or e-mail changes nothing that exists.
  */
@@ -82,34 +78,21 @@ try {
     'insert into core.user_role (user_id, role_id, company_id) values ($1,$2,$3) on conflict do nothing',
     [userId, owner, companyId],
   );
-  if (!existing) {
-    const acc = await setupCompanyLedger(c, {
-      companyId,
-      functionalCurrency: currency,
-      year: new Date().getUTCFullYear(),
+  if (!existing) await setupBooks(c, companyId, currency);
+  // The demo company with sample data, in the owner's language: with a new company (setup runs
+  // on every boot of a managed host, so an existing installation gets one only with --demo).
+  // Off with --no-demo or ERP4_SETUP_DEMO=0.
+  const demo =
+    !process.argv.includes('--no-demo') &&
+    process.env['ERP4_SETUP_DEMO'] !== '0' &&
+    (!existing || process.argv.includes('--demo'));
+  if (demo)
+    await ensureDemoCompany(c, {
+      realCode: code,
+      lang: arg('lang') === 'en' || (arg('lang') !== 'he' && country !== 'IL') ? 'en' : 'he',
+      ownerUserId: userId,
+      ownerRoleId: owner,
     });
-    const a = (k: string) => acc.get(k) as string;
-    await setupAr(c, companyId, {
-      ar: a('1300'),
-      arForeign: a('1310'),
-      sales: a('4100'),
-      outputVat: a('2200'),
-    });
-    await setupAp(c, companyId, {
-      ap: a('2100'),
-      apForeign: a('2110'),
-      inputVat: a('1500'),
-      nondeductibleVat: a('6150'),
-      withholding: a('2300'),
-    });
-    await setupInventory(c, companyId, {
-      inventory: a('1400'),
-      adjustment: a('5150'),
-      assembly: a('1450'),
-    });
-    await setupPurchasing(c, companyId, { grni: a('2150'), priceVariance: a('5150') });
-    await setupSales(c, companyId, { cogs: a('5100') });
-  }
   const token = randomBytes(32).toString('base64url');
   await c.query('delete from core.auth_reset where user_id = $1 and used_at is null', [userId]);
   await c.query(

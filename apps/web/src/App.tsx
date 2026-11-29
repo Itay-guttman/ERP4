@@ -23,6 +23,8 @@ import {
   LogOut,
   Network,
   Plug,
+  ArrowUpRight,
+  Blocks,
   Receipt,
   Settings,
   Ship,
@@ -53,6 +55,8 @@ import { logout } from './Login.tsx';
 import { CrystalBall } from './Assistant.tsx';
 import { TasksProjectsPage } from './Boards.tsx';
 import { IntegrationsPage } from './Integrations.tsx';
+import { AppsPage, appLink, useInstalledApps } from './Apps.tsx';
+import { CompanySwitcher } from './CompanySwitcher.tsx';
 import { NotificationBell } from './NotificationBell.tsx';
 import { useGlobalShortcuts } from './shortcuts.ts';
 import { Mark, Wordmark } from './Logo.tsx';
@@ -66,6 +70,7 @@ type Page =
   | 'purchasing'
   | 'inventory'
   | 'connections'
+  | 'apps'
   | 'reports'
   | 'ai'
   | 'settings'
@@ -106,6 +111,7 @@ const BUILD_ITEMS: NavItem[] = [
   { key: 'nav.datamap', icon: Network, page: 'datamap' },
   { key: 'nav.aiWorkers', icon: Bot, page: 'ai' },
   { key: 'nav.connections', icon: Plug, page: 'connections' },
+  { key: 'nav.apps', icon: Blocks, page: 'apps' },
   { key: 'nav.migrate', icon: ArrowRightLeft, page: 'migrate' },
 ];
 
@@ -122,6 +128,7 @@ export function App() {
   const [active, setActive] = useState<MessageKey>('nav.home');
   const [openTable, setOpenTable] = useState(false);
   const [theme, toggleTheme] = useTheme();
+  const installedApps = useInstalledApps();
   const qc = useQueryClient();
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
@@ -253,6 +260,7 @@ export function App() {
             </button>
           )}
         </div>
+        <CompanySwitcher collapsed={collapsed} />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
           <NavButton item={ALL[0] as NavItem} />
           <Section
@@ -263,6 +271,41 @@ export function App() {
             title="nav.section.build"
             items={BUILD_ITEMS.filter((m) => !menuHidden.includes(m.key))}
           />
+          {(installedApps.data ?? []).some((a) => a.manifest.menu.length) && (
+            <div className="flex flex-col gap-0.5">
+              {!collapsed && (
+                <div className="px-2.5 pb-1 text-[11px] font-medium text-subtle">
+                  {t('nav.section.apps')}
+                </div>
+              )}
+              {(installedApps.data ?? []).flatMap((a) =>
+                a.manifest.menu.map((m) => {
+                  const label = m.label[i18n.language === 'he' ? 'he' : 'en'];
+                  return (
+                    <a
+                      key={`${a.key}${m.path}`}
+                      href={appLink(a.manifest, m.path)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={collapsed ? label : a.manifest.name}
+                      className={`group flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-[13px] text-muted transition-colors hover:bg-hover hover:text-fg ${collapsed ? 'justify-center' : ''}`}
+                    >
+                      <Blocks size={15} strokeWidth={1.75} className="shrink-0" />
+                      {!collapsed && (
+                        <>
+                          <span className="flex-1 truncate">{label}</span>
+                          <ArrowUpRight
+                            size={12}
+                            className="text-subtle opacity-0 group-hover:opacity-100 rtl:-scale-x-100"
+                          />
+                        </>
+                      )}
+                    </a>
+                  );
+                }),
+              )}
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-0.5 border-t border-line pt-2">
           <NavButton item={SETTINGS} />
@@ -354,6 +397,7 @@ export function App() {
             <DocsPage area="inventory" title={t('nav.inventory')} more={<InventoryPage />} />
           )}
           {page === 'connections' && <IntegrationsPage />}
+          {page === 'apps' && <AppsPage />}
           {page === 'reports' && <ReportsPage />}
           {page === 'ai' && <AiWorkersPage />}
           {page === 'settings' && <SettingsPage key={settingsTab} initialTab={settingsTab} />}

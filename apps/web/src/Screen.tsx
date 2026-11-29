@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Calendar,
@@ -7,6 +8,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CircleDot,
   MessageSquarePlus,
   Columns3,
@@ -20,16 +22,19 @@ import {
   Play,
   Printer,
   Plus,
+  Settings2,
   Star,
   Table2,
   Text,
   Trash2,
   Type,
+  Users,
   Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { command, read } from './finance.ts';
+import { useEmployees } from './MondayBoard.tsx';
 import { useShortcut, type ShortcutEvent } from './shortcuts.ts';
 import { loadIdentity } from './api.ts';
 import { button, input } from './ui.tsx';
@@ -182,7 +187,8 @@ export type CustomType =
   | 'email'
   | 'phone'
   | 'url'
-  | 'rating';
+  | 'rating'
+  | 'people';
 interface CustomField {
   entity: string;
   key: string;
@@ -202,6 +208,15 @@ interface ViewRow {
   lanes?: string[];
   /** The company's names and colours for built-in status labels. */
   labels?: Record<string, Record<string, { he: string; en: string; color?: string }>>;
+  /** Sub-screens as the company arranged them: order and hidden ("<screen>.<field>"). */
+  child_order?: string[];
+  child_hidden?: string[];
+}
+
+/** One step of the path to a sub-screen: Customer "Acme" › Order "1042" › Lines. */
+export interface Crumb {
+  label: string;
+  title: string;
 }
 type Layout = ViewRow['layout'];
 
@@ -249,6 +264,7 @@ const TYPES: { type: CustomType; icon: LucideIcon; he: string; en: string }[] = 
   { type: 'money', icon: Wallet, he: 'סכום', en: 'Amount' },
   { type: 'checkbox', icon: CheckSquare, he: 'תיבת סימון', en: 'Checkbox' },
   { type: 'rating', icon: Star, he: 'דירוג', en: 'Rating' },
+  { type: 'people', icon: Users, he: 'אנשים', en: 'People' },
   { type: 'longtext', icon: Text, he: 'טקסט ארוך', en: 'Long text' },
   { type: 'email', icon: Mail, he: 'אימייל', en: 'Email' },
   { type: 'phone', icon: Phone, he: 'טלפון', en: 'Phone' },
@@ -328,6 +344,7 @@ export function Screen({
   onOpenItem,
   expandRow,
   hideChildren,
+  trail = [],
 }: {
   s: Source;
   ui: UiModules | undefined;
@@ -350,6 +367,8 @@ export function Screen({
   hideChildren?: string[] | undefined;
   /** For a child screen: the reference field and the selected parent row. */
   parent?: { field: string; id: string; title: string; entityLabel: string };
+  /** Every ancestor above this screen, top first (Priority's path down the sub-levels). */
+  trail?: Crumb[] | undefined;
   depth?: number;
 }) {
   const { t, i18n } = useTranslation();
@@ -594,16 +613,34 @@ export function Screen({
 
   return (
     <div
+      data-level={depth}
       className={`flex flex-col gap-3 ${depth > 0 ? 'rounded-lg border border-line bg-panel/60 p-3' : ''}`}
     >
       <div className={`flex flex-wrap items-center gap-2 ${compact ? 'hidden' : ''}`}>
         {parent && (
-          <div className="flex items-center gap-1 text-[13px] text-muted">
-            <span>{parent.entityLabel}:</span>
-            <span className="font-medium text-fg">{parent.title}</span>
-            {lang === 'he' ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+          <nav
+            aria-label={t('sub.path')}
+            className="flex flex-wrap items-center gap-1 text-[13px] text-muted"
+          >
+            {trail.map((c, i) => (
+              <Fragment key={i}>
+                <button
+                  type="button"
+                  className="rounded px-1 hover:bg-hover hover:text-fg"
+                  onClick={(e) =>
+                    // The ancestor at that level (a drill-down window has its own levels).
+                    e.currentTarget
+                      .closest(`[data-level="${i}"]`)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                >
+                  {c.label}: <span className="font-medium text-fg">{c.title}</span>
+                </button>
+                {lang === 'he' ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+              </Fragment>
+            ))}
             <span className="font-medium text-fg">{loc(s.plural, lang)}</span>
-          </div>
+          </nav>
         )}
         {(s.create || s.io) && (
           <button
@@ -848,12 +885,25 @@ export function Screen({
           parentRow={selectedRow}
           parentSource={s}
           depth={depth}
+          view={view}
+          trail={[
+            ...trail,
+            {
+              label: loc(s.label, lang),
+              title: String(selectedRow[s.display] ?? ''),
+            },
+          ]}
         />
       )}
     </div>
   );
 }
 
+/**
+ * Priority's sub-levels: the screens of records that belong to the selected row, as tabs with
+ * how many rows each has. The company picks which show and in what order (ui.setChildren); a
+ * selected row in a sub-screen opens its own sub-screens below, and so on down.
+ */
 function SubScreens({
   items,
   ui,
@@ -861,6 +911,8 @@ function SubScreens({
   parentRow,
   parentSource,
   depth,
+  view,
+  trail,
 }: {
   items: { source: Source; field: string }[];
   ui: UiModules | undefined;
@@ -868,43 +920,225 @@ function SubScreens({
   parentRow: Row;
   parentSource: Source;
   depth: number;
+  view: ViewRow | undefined;
+  trail: Crumb[];
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const [tab, setTab] = useState(0);
-  const active = items[Math.min(tab, items.length - 1)];
-  if (!active) return null;
+  const qc = useQueryClient();
+  const keyOf = (c: { source: Source; field: string }) => `${c.source.name}.${c.field}`;
+  const order = view?.child_order ?? [];
+  const hidden = new Set(view?.child_hidden ?? []);
+  const arranged = [...items].sort((a, b) => {
+    const ia = order.indexOf(keyOf(a));
+    const ib = order.indexOf(keyOf(b));
+    return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
+  });
+  const shown = arranged.filter((c) => !hidden.has(keyOf(c)));
+  const counts = useQueries({
+    queries: shown.map((c) => ({
+      queryKey: ['entity', c.source.name, 'count', c.field, parentRow.id],
+      queryFn: async () =>
+        c.source.io
+          ? (await c.source.io.list(parentRow.id)).length
+          : (
+              await read<{ count: number }>(c.source.listPath, {
+                parentField: c.field,
+                parentId: parentRow.id,
+                count: '1',
+              })
+            ).count,
+      staleTime: 15_000,
+    })),
+  });
+  // The open tab by key, so a saved or changed arrangement doesn't switch it.
+  const [tab, setTab] = useState<string | null>(null);
+  const [arrange, setArrange] = useState<DOMRect | null>(null);
+  const active = shown.find((c) => keyOf(c) === tab) ?? shown[0];
+  const label = (c: { source: Source; field: string }) =>
+    loc(c.source.fields.find((f) => f.key === c.field)?.childLabel ?? c.source.plural, lang);
+  const save = async (nextOrder: string[], nextHidden: string[]) => {
+    await command('ui.setChildren', {
+      view: parentSource.name,
+      order: nextOrder,
+      hidden: nextHidden,
+    });
+    await qc.invalidateQueries({ queryKey: ['ui-views'] });
+  };
   return (
     <div className={`flex flex-col gap-2 ${depth === 0 ? 'mt-2' : ''}`}>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line">
-        {items.map((c, i) => (
-          <button
-            key={`${c.source.name}.${c.field}`}
-            type="button"
-            onClick={() => setTab(i)}
-            className={`-mb-px border-b-2 pb-1.5 text-[13px] ${i === tab ? 'border-fg font-medium' : 'border-transparent text-muted hover:text-fg'}`}
-          >
-            {loc(
-              c.source.fields.find((f) => f.key === c.field)?.childLabel ?? c.source.plural,
-              lang,
-            )}
-          </button>
-        ))}
+      <div className="flex items-end gap-x-4 border-b border-line">
+        <div role="tablist" className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
+          {shown.map((c, i) => {
+            const n = counts[i]?.data;
+            return (
+              <button
+                key={keyOf(c)}
+                type="button"
+                role="tab"
+                aria-selected={c === active}
+                onClick={() => setTab(keyOf(c))}
+                className={`-mb-px flex items-center gap-1.5 border-b-2 pb-1.5 text-[13px] ${c === active ? 'border-fg font-medium' : 'border-transparent text-muted hover:text-fg'} ${n === 0 && c !== active ? 'opacity-60' : ''}`}
+              >
+                {label(c)}
+                {typeof n === 'number' && (
+                  <span
+                    className={`rounded-full px-1.5 text-[11px] tabular-nums ${n ? 'bg-secondary text-fg' : 'text-subtle'}`}
+                  >
+                    {n}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          aria-label={t('sub.arrange')}
+          title={t('sub.arrange')}
+          onClick={(e) => setArrange(e.currentTarget.getBoundingClientRect())}
+          className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-fg"
+        >
+          <Settings2 size={15} />
+        </button>
       </div>
-      <Screen
-        key={`${active.source.name}.${active.field}`}
-        s={active.source}
-        ui={ui}
-        sources={sources}
-        depth={depth + 1}
-        parent={{
-          field: active.field,
-          id: parentRow.id,
-          title: String(parentRow[parentSource.display] ?? ''),
-          entityLabel: loc(parentSource.label, lang),
-        }}
-      />
+      {arrange && (
+        <ArrangeChildren
+          anchor={arrange}
+          items={arranged.map((c) => ({ key: keyOf(c), label: label(c) }))}
+          hidden={hidden}
+          onSave={async (o, h) => {
+            await save(o, h);
+            setArrange(null);
+            setTab(null);
+          }}
+          onClose={() => setArrange(null)}
+        />
+      )}
+      {active ? (
+        <Screen
+          key={keyOf(active)}
+          s={active.source}
+          ui={ui}
+          sources={sources}
+          depth={depth + 1}
+          trail={trail}
+          parent={{
+            field: active.field,
+            id: parentRow.id,
+            title: String(parentRow[parentSource.display] ?? ''),
+            entityLabel: loc(parentSource.label, lang),
+          }}
+        />
+      ) : (
+        <div className="py-6 text-center text-[13px] text-muted">{t('sub.allHidden')}</div>
+      )}
     </div>
+  );
+}
+
+/** Which sub-screens show and in what order: tick to show, arrows to move. */
+function ArrangeChildren({
+  anchor,
+  items,
+  hidden,
+  onSave,
+  onClose,
+}: {
+  anchor: DOMRect;
+  items: { key: string; label: string }[];
+  hidden: Set<string>;
+  onSave: (order: string[], hidden: string[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [list, setList] = useState(items);
+  const [off, setOff] = useState<Set<string>>(new Set(hidden));
+  const [err, setErr] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('mousedown', out);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', out);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [onClose]);
+  const move = (i: number, d: -1 | 1) =>
+    setList((l) => {
+      const j = i + d;
+      if (j < 0 || j >= l.length) return l;
+      const n = [...l];
+      [n[i], n[j]] = [n[j] as (typeof n)[number], n[i] as (typeof n)[number]];
+      return n;
+    });
+  const width = 280;
+  const left = Math.max(8, Math.min(window.innerWidth - width - 8, anchor.right - width));
+  return createPortal(
+    <div
+      ref={box}
+      className="fixed z-50 max-h-[70vh] overflow-auto rounded-xl border border-line bg-panel p-2 text-[13px] shadow-2xl"
+      style={{ top: Math.min(window.innerHeight - 120, anchor.bottom + 4), left, width }}
+    >
+      <div className="px-2 pt-1 pb-2 text-[12px] text-muted">{t('sub.arrangeHint')}</div>
+      {list.map((c, i) => (
+        <div key={c.key} className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-hover">
+          <input
+            type="checkbox"
+            className="accent-brand"
+            checked={!off.has(c.key)}
+            onChange={(e) =>
+              setOff((s) => {
+                const n = new Set(s);
+                if (e.target.checked) n.delete(c.key);
+                else n.add(c.key);
+                return n;
+              })
+            }
+          />
+          <span className="min-w-0 flex-1 truncate">{c.label}</span>
+          <button
+            type="button"
+            aria-label={t('sub.up')}
+            disabled={i === 0}
+            className="text-muted hover:text-fg disabled:opacity-30"
+            onClick={() => move(i, -1)}
+          >
+            <ChevronUp size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label={t('sub.down')}
+            disabled={i === list.length - 1}
+            className="text-muted hover:text-fg disabled:opacity-30"
+            onClick={() => move(i, 1)}
+          >
+            <ChevronDown size={14} />
+          </button>
+        </div>
+      ))}
+      <div className="mt-2 flex items-center gap-2 border-t border-line px-2 pt-2">
+        <button
+          type="button"
+          className="h-8 rounded-md bg-brand px-3 font-medium text-white"
+          onClick={() =>
+            void onSave(
+              list.map((c) => c.key),
+              [...off],
+            ).catch((e: Error) => setErr(e.message))
+          }
+        >
+          {t('sub.save')}
+        </button>
+        <button type="button" className="h-8 px-2 text-muted hover:text-fg" onClick={onClose}>
+          {t('grid.cancel')}
+        </button>
+        {err && <span className="text-[11px] text-danger">{err}</span>}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -938,6 +1172,7 @@ function Value({
   if (c.field) return <>{cell(c.field, v, labels)}</>;
   const f = c.custom as CustomField;
   if (v === null || v === undefined || v === '') return null;
+  if (f.type === 'people') return <PersonName id={String(v)} />;
   if (f.type === 'status') {
     const o = f.options.find((x) => x.value === v) as StatusOption | undefined;
     return (
@@ -970,6 +1205,41 @@ function Value({
   return <bdi>{String(v)}</bdi>;
 }
 
+/** A People column's value: the employee's name. */
+function PersonName({ id }: { id: string }) {
+  const people = useEmployees();
+  return <>{people.data?.find((p) => p.id === id)?.name ?? ''}</>;
+}
+
+/** Pick an employee for a People column. */
+function PersonSelect({
+  value,
+  onDone,
+  autoFocus = true,
+}: {
+  value: string;
+  onDone: (v: string) => void;
+  autoFocus?: boolean;
+}) {
+  const people = useEmployees();
+  return (
+    <select
+      autoFocus={autoFocus}
+      className={`${input} h-7 w-full`}
+      value={value}
+      onChange={(e) => onDone(e.target.value)}
+      onBlur={() => onDone(value)}
+    >
+      <option value="">—</option>
+      {(people.data ?? []).map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** A built-in field edited inline like an added column (Studio tables). */
 const asCustom = (f: SField): CustomField => ({
   entity: '',
@@ -998,6 +1268,8 @@ function InlineEdit({
   const [v, setV] = useState(value === null || value === undefined ? '' : String(value));
   const before = value === null || value === undefined ? '' : String(value);
   const finish = () => onDone(v === before ? undefined : v === '' ? null : v);
+  if (f.type === 'people')
+    return <PersonSelect value={v} onDone={(x) => onDone(x === before ? undefined : x || null)} />;
   if (f.type === 'status')
     return (
       <select
@@ -1848,7 +2120,8 @@ function AddColumn({
                 </div>
               )}
               <div className={`grid grid-cols-2 gap-1 ${canAdd ? '' : 'hidden'}`}>
-                {TYPES.map((ty) => (
+                {/* Studio tables edit people columns in Studio for now. */}
+                {TYPES.filter((ty) => !(s.io && ty.type === 'people')).map((ty) => (
                   <button
                     key={ty.type}
                     type="button"
@@ -1932,6 +2205,14 @@ function CustomInput({
 }) {
   const { i18n } = useTranslation();
   const lang = i18n.language;
+  if (c.type === 'people')
+    return (
+      <PersonSelect
+        autoFocus={false}
+        value={String(value ?? '')}
+        onDone={(x) => onChange(x || null)}
+      />
+    );
   if (c.type === 'status' || c.type === 'rating')
     return (
       <select

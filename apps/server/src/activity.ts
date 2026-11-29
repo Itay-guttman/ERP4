@@ -73,9 +73,9 @@ export function registerActivity(deps: Deps): void {
       const subitems = (
         await c.query(
           `select s.id, s.task_id, s.title, s.assignee_id, s.status,
-                  to_char(s.due_date, 'YYYY-MM-DD') as due_date
+                  to_char(s.due_date, 'YYYY-MM-DD') as due_date, s.custom
              from proj.subtask s join proj.task t on t.id = s.task_id
-            where s.company_id = $1 and t.project_id = $2
+            where s.company_id = $1 and t.project_id = $2 and s.archived_at is null and t.archived_at is null
             order by s.created_at, s.id`,
           [p.companyId, p.projectId],
         )

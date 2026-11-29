@@ -54,12 +54,17 @@ export function canRun(actor: Actor, command: string): boolean {
   if (command.startsWith('ai.')) return false; // agents bring their own model
   if (
     command === 'ui.addField' ||
+    command === 'ui.renameField' ||
+    command === 'ui.removeField' ||
+    command === 'ui.restoreField' ||
     command === 'ui.setHidden' ||
     command === 'ui.setColumns' ||
+    command === 'ui.setChildren' ||
     command === 'ui.setStatusOptions'
   )
     return false; // people shape screens
   if (command === 'doc.saveProfile') return false; // people set the company's documents
+  if (command.startsWith('apps.')) return false; // people (owners) install apps
   // The archive of the previous system is history: only tokens that name the command load it.
   if (command.startsWith('arch.'))
     return actor.agent.write && (actor.agent.commands ?? []).includes(command);

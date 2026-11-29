@@ -23,6 +23,9 @@ const ACCESS_SECONDS = 3600;
 export const publicBase = () =>
   (process.env['ERP4_PUBLIC_URL'] ?? 'http://localhost:5173').replace(/\/$/, '');
 export const mcpResource = () => `${publicBase()}/mcp`;
+/** The REST API, for ERP4 apps an owner installed (Apps): asked for with resource=<base>/v1. */
+export const apiResource = () => `${publicBase()}/v1`;
+const knownResource = (r: string) => [mcpResource(), apiResource()].includes(r.replace(/\/$/, ''));
 export const resourceMetadataUrl = () => `${publicBase()}/.well-known/oauth-protected-resource`;
 
 /**
@@ -119,10 +122,17 @@ async function issueToken(
   return { id, token };
 }
 
+/** Where an app may get the API: https, or http only while ERP4 itself runs on this machine. */
+const apiOriginOk = (origin: string) =>
+  origin.startsWith('https:') ||
+  /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(publicBase());
+
 function consentPage(x: {
   client: string;
   host: string;
   verified: boolean;
+  /** Asking for the REST API: the installed app it matched, or none (refused on approval). */
+  api?: { app: string | null };
   companies: { id: string; code: string; name_he: string }[];
   form: Record<string, string>;
 }): string {
@@ -148,6 +158,7 @@ button.go{background:var(--a);border-color:var(--a);color:#fff}
 </style></head><body><form class="card" method="post" action="/v1/oauth/authorize">
 <h1>לחבר את ${esc(x.client)} ל-ERP4?</h1>
 <div class="host"><span class="mut">האישור יישלח אל</span> <b dir="ltr">${esc(x.host)}</b> ${x.verified ? '<span class="ok">מוכר</span>' : '<span class="warn">לא מוכר</span>'}</div>
+${x.api ? (x.api.app ? `<div class="mut">אפליקציה שמותקנת בחברה: <b>${esc(x.api.app)}</b>. היא מבקשת גישה ל-API של ERP4.</div>` : '<div class="alert">האפליקציה מבקשת גישה ל-API, אבל היא לא מותקנת בחברות שלך בכתובת הזו. בעלים מתקינים אותה ב-ERP4 (אפליקציות) קודם, אחרת הגישה תיחסם.</div>') : ''}
 ${x.verified ? '' : '<div class="alert">האפליקציה הזו לא מזוהה. אשרו רק אם אתם יודעים שהכתובת למעלה שייכת לכלי שאתם מחברים. השם שמופיע בכותרת נבחר על ידי מי שרשם אותה.</div>'}
 <div class="mut">האפליקציה תפעל בשמך, רק בחברות שתבחר, ותירשם ביומן הביקורת.</div>
 <fieldset><legend>חברות</legend>${x.companies.map((c, i) => `<label><input type="checkbox" name="company" value="${esc(c.id)}"${i === 0 ? ' checked' : ''}> ${esc(c.name_he)} <span class="mut" dir="ltr">${esc(c.code)}</span></label>`).join('')}</fieldset>
@@ -299,6 +310,25 @@ export function registerOAuth(deps: Deps): void {
       )
     ).rows[0];
 
+  /** Apps installed in these companies (of this person) at this sign-in origin. */
+  const installedAt = (userId: string, companyIds: string[], origin: string) =>
+    withSession(runtime, { principalId: userId, companyIds }, async (c) =>
+      (
+        await c.query<{ company_id: string; url: string; name: string; access: string }>(
+          `select company_id, manifest->>'url' as url, manifest->>'name' as name,
+                  manifest->>'access' as access
+             from ui.app_install where company_id = any ($1::uuid[]) and removed_at is null`,
+          [companyIds],
+        )
+      ).rows.filter((r) => {
+        try {
+          return new URL(r.url).origin === origin;
+        } catch {
+          return false;
+        }
+      }),
+    );
+
   // The approval page (the person must be logged in to ERP4 in this browser).
   app.get('/v1/oauth/authorize', async (req, reply) => {
     const raw = req.query as Record<string, string>;
@@ -319,7 +349,7 @@ export function registerOAuth(deps: Deps): void {
         error: 'invalid_request',
         error_description: 'PKCE S256 and response_type=code are required',
       });
-    if (p.data.resource && p.data.resource.replace(/\/$/, '') !== mcpResource())
+    if (p.data.resource && !knownResource(p.data.resource))
       return back({ error: 'invalid_target', error_description: 'unknown resource' });
     const s = await browserSession(runtime, req);
     if (!s) {
@@ -335,6 +365,10 @@ export function registerOAuth(deps: Deps): void {
           [s.companyIds],
         ),
     );
+    const wantsApiPage = (p.data.resource ?? '').replace(/\/$/, '') === apiResource();
+    const matched = wantsApiPage
+      ? await installedAt(s.userId, s.companyIds, new URL(p.data.redirect_uri).origin)
+      : [];
     const form = b64url(randomBytes(24));
     await asApp(runtime, (c) =>
       c.query('select core.oauth_consent_put($1,$2)', [
@@ -360,7 +394,8 @@ export function registerOAuth(deps: Deps): void {
         consentPage({
           client: client.name,
           host: hostOf(p.data.redirect_uri),
-          verified: knownRedirect(p.data.redirect_uri),
+          verified: knownRedirect(p.data.redirect_uri) || matched.length > 0,
+          ...(wantsApiPage ? { api: { app: matched[0]?.name ?? null } } : {}),
           companies: companies.rows,
           form: {
             consent: form,
@@ -414,6 +449,25 @@ export function registerOAuth(deps: Deps): void {
     if (!picked.length)
       return back({ error: 'access_denied', error_description: 'no company chosen' });
     const access = one('access');
+    const wantsApi = one('resource').replace(/\/$/, '') === apiResource();
+    // An app whose manifest asks only to read never gets write access.
+    let readOnly = false;
+    if (wantsApi) {
+      const origin = new URL(redirect).origin;
+      if (!apiOriginOk(origin))
+        return back({
+          error: 'invalid_target',
+          error_description: 'an app gets the API only from an https address',
+        });
+      const apps = await installedAt(s.userId, picked, origin);
+      if (picked.some((id) => !apps.some((a) => a.company_id === id)))
+        return back({
+          error: 'invalid_target',
+          error_description:
+            'this app is not installed in the chosen company: an owner installs it in ERP4 (Apps) first',
+        });
+      readOnly = apps.some((a) => a.access !== 'write');
+    }
     const code = b64url(randomBytes(32));
     await asApp(runtime, (c) =>
       c.query('select core.oauth_code_put($1,$2,$3,$4,$5,$6,$7,$8,$9)', [
@@ -423,7 +477,7 @@ export function registerOAuth(deps: Deps): void {
         redirect,
         one('code_challenge'),
         picked,
-        access === 'direct' || access === 'approval',
+        !readOnly && (access === 'direct' || access === 'approval'),
         access === 'direct' ? 'direct' : 'approval',
         one('resource') || null,
       ]),
@@ -468,7 +522,7 @@ export function registerOAuth(deps: Deps): void {
     reply.header('cache-control', 'no-store');
     cors(reply);
     // The token is for this MCP server only (RFC 8707).
-    if (b['resource'] && b['resource'].replace(/\/$/, '') !== mcpResource())
+    if (b['resource'] && !knownResource(b['resource']))
       return oauthError(reply, 400, 'invalid_target', 'unknown resource');
     if (b['grant_type'] === 'authorization_code') {
       const row = (
@@ -481,6 +535,7 @@ export function registerOAuth(deps: Deps): void {
             company_ids: string[];
             can_write: boolean;
             write_mode: string;
+            resource: string | null;
           }>('select * from core.oauth_code_take($1,$2,$3)', [
             sha(String(b['code'] ?? '')),
             String(b['client_id'] ?? ''),
@@ -501,13 +556,14 @@ export function registerOAuth(deps: Deps): void {
       // The grant first, so the token is born belonging to it.
       const grantId = (
         await asApp(runtime, (c) =>
-          c.query<{ id: string }>('select core.oauth_grant_create($1,$2,$3,$4,$5,$6) as id', [
+          c.query<{ id: string }>('select core.oauth_grant_create($1,$2,$3,$4,$5,$6,$7) as id', [
             row.client_id,
             row.user_id,
             row.company_ids,
             row.can_write,
             row.write_mode,
             sha(refresh),
+            (row.resource ?? '').replace(/\/$/, '') === apiResource() ? 'api' : 'mcp',
           ]),
         )
       ).rows[0]?.id as string;

@@ -1,0 +1,13 @@
+{
+  "name": "{{key}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "{{name}}: an ERP4 app.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

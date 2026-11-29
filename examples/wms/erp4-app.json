@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 1,
+  "key": "wms",
+  "name": "ERP4 WMS",
+  "description": "Bin locations, pick lists for open sales orders and stock by warehouse, for the people on the warehouse floor (works on a phone).",
+  "version": "1.0.0",
+  "author": "ERP4",
+  "homepage": "https://github.com/Itay-guttman/ERP4/tree/main/examples/wms",
+  "url": "http://localhost:4310",
+  "access": "write",
+  "menu": [
+    { "label": { "he": "ליקוט", "en": "Picking" }, "path": "/pick" },
+    { "label": { "he": "מלאי לפי מחסן", "en": "Stock" }, "path": "/stock" }
+  ],
+  "fields": [
+    { "entity": "inv.item", "type": "text", "label": { "he": "מיקום במחסן", "en": "Bin" } },
+    {
+      "entity": "sales.so",
+      "type": "status",
+      "label": { "he": "ליקוט", "en": "Pick status" },
+      "options": [
+        { "value": "to_pick", "label": { "he": "ללקט", "en": "To pick" }, "color": "gray" },
+        { "value": "picking", "label": { "he": "בליקוט", "en": "Picking" }, "color": "orange" },
+        { "value": "picked", "label": { "he": "לוקט", "en": "Picked" }, "color": "green" }
+      ]
+    }
+  ]
+}

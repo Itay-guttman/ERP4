@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 1,
+  "key": "{{key}}",
+  "name": "{{name}}",
+  "description": "An ERP4 app.",
+  "version": "0.1.0",
+  "url": "http://localhost:4310",
+  "access": "read",
+  "menu": [{ "label": { "he": "{{name}}", "en": "{{name}}" }, "path": "/" }],
+  "fields": []
+}

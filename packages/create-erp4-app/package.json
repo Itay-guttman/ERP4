@@ -1,0 +1,17 @@
+{
+  "name": "create-erp4-app",
+  "version": "0.1.0",
+  "description": "Create an ERP4 app: sign-in to ERP4 with OAuth, a sample screen, the manifest and a Dockerfile. npm create erp4-app@latest my-app",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-erp4-app": "index.js"
+  },
+  "files": [
+    "index.js",
+    "template"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -8,8 +8,9 @@ Portions of this software are licensed as follows:
 - Source code files that contain ".custom." in their filename or ".custom" in their dirname are NOT licensed
   under the Sustainable Use License. To use them you must hold a valid ERP4 Custom license specifically
   allowing you access to such source code files, as defined in "LICENSE_CUSTOM.md".
-- The SDK and the CLI (`packages/sdk` and `packages/cli`) are licensed under the MIT License, in
-  the `LICENSE` file in each of those folders, so they can be used in any project.
+- The SDK, the CLI and the app starter kit (`packages/sdk`, `packages/cli` and
+  `packages/create-erp4-app`) are licensed under the MIT License, in the `LICENSE` file in each of
+  those folders, so they can be used in any project.
 - All third party components incorporated into the ERP4 software are licensed under the original license
   provided by the owner of the applicable component.
 - Content outside of the above mentioned files or restrictions is available under the "Sustainable Use
@@ -19,7 +20,7 @@ Portions of this software are licensed as follows:
 
 In addition to the license that applies to them, this condition applies to the parts of the
 software under the Sustainable Use License and under the ERP4 Custom License. It does not apply to
-the SDK and the CLI, which are under the MIT License.
+the SDK, the CLI and the app starter kit, which are under the MIT License.
 
 Integration features (connectors, sync jobs or webhook configurations that exchange business data
 between the software and third-party applications) and automation features (workflow or rule
