@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process */
+/* global process, URL, console */
 /**
  * Builds the translated pages of the ERP4 site from the English page: site/index.html stays the
  * one source, and site/i18n/<lang>.json maps each English text to its translation. Writes
