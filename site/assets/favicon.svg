@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>path,rect{fill:#0e0e10}@media (prefers-color-scheme:dark){path,rect{fill:#eeeef0}}</style>
+  <g transform="translate(6.5 5) scale(0.0915)">
+    <path d="M313 10 L473 10 L152 379 L380 379 L380 583 L283 583 L283 463 L0 463 L0 379 Z"/>
+    <path d="M464 162 L464 329 L317 329 Z"/>
+    <rect x="463" y="329" width="86" height="134"/>
+  </g>
+</svg>

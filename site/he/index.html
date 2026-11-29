@@ -3,69 +3,58 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ERP4: מערכת ה-ERP מבוססת AI שרצה על השרת שלכם</title>
+    <meta name="color-scheme" content="dark" />
+    <title>ERP4 — עוברים מפריוריטי</title>
     <meta
       name="description"
-      content="ERP4 היא מערכת ERP מבוססת AI שמתקינים אצלכם: הנהלת חשבונות, מכירות, רכש, מלאי ופרויקטים, עם API, שרת MCP ו-SDK. בעברית ובאנגלית. חינם לעסק שלכם."
+      content="מעבר מפריוריטי ל-ERP4: מפיקים קובץ במבנה אחיד, טוענים, ומקבלים כרטיסים, תוכנית חשבונות, יתרות פתיחה וארכיון מסמכים מלא. כל שלב נבדק קודם."
     />
-    <meta property="og:title" content="ERP4: מערכת ה-ERP מבוססת AI שרצה על השרת שלכם" />
-    <meta
-      property="og:description"
-      content="הנהלת חשבונות, מכירות, רכש, מלאי ופרויקטים. השרת שלכם, הנתונים שלכם, ה-AI שלכם. חינם לעסק שלכם."
-    />
-    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ERP4 — עוברים מפריוריטי" />
     <meta property="og:url" content="https://erp-4.com/he/" />
     <link rel="alternate" hreflang="en" href="https://erp-4.com/" />
     <link rel="alternate" hreflang="he" href="https://erp-4.com/he/" />
-    <link rel="icon" href="../assets/mark-light.png" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="../assets/site.css" />
     <style>
       :root {
-        --font: 'Heebo', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --sans: 'Heebo', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
       }
       h1,
       h2 {
-        letter-spacing: -0.01em;
+        letter-spacing: -0.02em;
       }
-      .eyebrow {
+      .kicker,
+      .label {
         letter-spacing: 0;
+      }
+      .term.rtl {
+        direction: rtl;
+        text-align: right;
+      }
+      .term.rtl pre {
+        font-family: var(--sans);
+        font-size: 14px;
       }
     </style>
   </head>
   <body>
     <header>
       <div class="wrap nav">
-        <a class="brand" href="./">
-          <img class="logo-light" src="../assets/mark-light.png" alt="" />
-          <img class="logo-dark" src="../assets/mark-dark.png" alt="" />
-          ERP4
-        </a>
-        <nav class="nav-links" aria-label="ראשי">
-          <a href="#features">יכולות</a>
-          <a href="#developers">למפתחים</a>
-          <a href="#integrations">אינטגרציות</a>
-          <a href="#license">רישיון</a>
-          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">תיעוד</a>
+        <a href="../" aria-label="ERP4"><span class="wordmark"></span></a>
+        <nav class="links" aria-label="ראשי">
+          <a href="#steps">איך זה עובד</a>
+          <a href="#what">מה עובר</a>
+          <a href="#checks">בדיקות</a>
         </nav>
-        <div class="nav-end">
+        <div class="end">
           <a class="lang" href="../" hreflang="en" lang="en">English</a>
-          <a class="btn btn-sm" href="https://upbeat-renewal-production-f64e0803.up.railway.app/"
-            >כניסה</a
-          >
-          <a class="btn btn-sm btn-primary" href="https://github.com/Itay-guttman/ERP4">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path
-                d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"
-              />
-            </svg>
-            כוכב בגיטהאב
-          </a>
+          <a class="btn btn-sm btn-white" href="https://github.com/Itay-guttman/ERP4">GitHub</a>
         </div>
       </div>
     </header>
@@ -73,346 +62,141 @@
     <main>
       <div class="hero">
         <div class="wrap">
-          <a class="pill" href="https://github.com/Itay-guttman/ERP4/releases"
-            ><b>חדש</b> ERP4 0.1 פתוח לכולם. קחו, תשתמשו, תשפרו ←</a
-          >
-          <h1>מערכת ה-ERP <span class="accent">מבוססת AI</span> שרצה על השרת שלכם</h1>
-          <p class="lead">
-            הנהלת חשבונות, מכירות, רכש, מלאי ופרויקטים במערכת אחת. ה-PostgreSQL שלכם, הנתונים שלכם,
-            ה-AI שאתם בוחרים. חינם לעסק שלכם.
+          <span class="kicker"><i></i>מעבר מפריוריטי</span>
+          <h1>עוברים מפריוריטי.<br /><span class="soft">בלי לאבד אף מסמך.</span></h1>
+          <p class="sub">
+            מפיקים מפריוריטי קובץ במבנה אחיד, גוררים אותו ל-ERP4, וכל הנתונים עוברים: לקוחות, ספקים,
+            פריטים, תוכנית החשבונות, יתרות הפתיחה וכל המסמכים. כל שלב נבדק לפני שהוא נטען.
           </p>
-          <div class="cta">
-            <a class="btn btn-primary" href="#start">להתחיל בחינם</a>
-            <a class="btn" href="https://github.com/Itay-guttman/ERP4">לקוד בגיטהאב</a>
-          </div>
-          <div class="install" id="install">
-            <code
-              ><span class="prompt">$</span> git clone https://github.com/Itay-guttman/ERP4
-              &amp;&amp; cd ERP4 &amp;&amp; ./scripts/install.sh</code
-            >
-            <button class="copy" type="button" data-copy="install" data-done="הועתק">העתקה</button>
-          </div>
-
-          <div class="preview" aria-label="לוח פרויקט ב-ERP4 (נתוני הדגמה)">
-            <div class="preview-bar"><i></i><i></i><i></i></div>
-            <div class="preview-body">
-              <div class="side">
-                <div>בית</div>
-                <div>כספים</div>
-                <div>מכירות</div>
-                <div>רכש</div>
-                <div>מלאי</div>
-                <div class="on">פרויקטים</div>
-                <div>סוכני AI</div>
-                <div>חיבורים</div>
-              </div>
-              <div class="board">
-                <h4>השקת האתר החדש</h4>
-                <div class="group">
-                  <div class="group-title">השבוע</div>
-                  <div class="row">
-                    <span>טקסטים לדף הבית</span><span class="avatar">דל</span
-                    ><span class="status s-done">בוצע</span
-                    ><span class="muted hide-sm">2 בדצמ'</span>
-                  </div>
-                  <div class="row">
-                    <span>דף מחירים</span><span class="avatar">מש</span
-                    ><span class="status s-work">בעבודה</span
-                    ><span class="muted hide-sm">4 בדצמ'</span>
-                  </div>
-                  <div class="row">
-                    <span>תבנית חשבונית</span><span class="avatar">יר</span
-                    ><span class="status s-stuck">תקוע</span
-                    ><span class="muted hide-sm">5 בדצמ'</span>
-                  </div>
-                </div>
-                <div class="group">
-                  <div class="group-title">בהמשך</div>
-                  <div class="row">
-                    <span>מעבר לקוחות מה-ERP הישן</span><span class="avatar">אק</span
-                    ><span class="status s-work">בעבודה</span
-                    ><span class="muted hide-sm">9 בדצמ'</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div class="actions">
+            <a class="btn btn-white" href="#steps">איך עוברים ←</a>
+            <a class="btn" href="../">מה זה ERP4</a>
           </div>
         </div>
       </div>
 
-      <section id="features">
+      <section id="steps">
         <div class="wrap">
-          <div class="eyebrow">כל מה שחברה רצה עליו</div>
-          <h2>ERP שלם, לא ערימה של אפליקציות</h2>
-          <p class="section-lead">
-            ספרים שמאוזנים, מסמכים שלא משתנים אחרי רישום, ומסכים שמתאימים לעסק שלכם. כל הכללים של
-            ERP אמיתי, בלי מטמיע.
+          <div class="label">איך זה עובד</div>
+          <h2>שלושה שלבים. <span class="soft">בלי מטמיע.</span></h2>
+          <p class="lede">
+            לא צריך API, לא צריך מיפוי ידני ולא צריך פרויקט הטמעה. רק את הקובץ שפריוריטי כבר יודעת
+            להפיק לרשות המסים.
           </p>
-          <div class="grid">
-            <div class="card">
-              <div class="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />
-                </svg>
-              </div>
-              <h3>הנהלת חשבונות</h3>
+          <div class="steps">
+            <div>
+              <div class="n">01</div>
+              <h3>מפיקים מבנה אחיד</h3>
               <p>
-                ספר ראשי עם רישומים שלא משתנים, תקופות, מאזן בוחן, מאזן, רווח והפסד ומט"ח עם שערוך.
+                בפריוריטי מריצים "ממשק פתוח (קובץ במבנה אחיד)" לשנה המבוקשת, בלי לשדר לרשות המסים.
+                מקבלים את BKMVDATA.TXT.
               </p>
             </div>
-            <div class="card">
-              <div class="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6" />
-                </svg>
-              </div>
-              <h3>מכירות ולקוחות</h3>
-              <p>הזמנות, תעודות משלוח, חשבוניות, קבלות, זיכויים וגיול לקוחות.</p>
-            </div>
-            <div class="card">
-              <div class="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 7h18l-2 10H5L3 7zM8 7V5a4 4 0 0 1 8 0v2" />
-                </svg>
-              </div>
-              <h3>רכש וספקים</h3>
-              <p>הזמנות רכש, קליטות, חשבוניות ספק, תשלומים וניכוי במקור.</p>
-            </div>
-            <div class="card">
-              <div class="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 8l9-5 9 5-9 5-9-5zM3 8v8l9 5 9-5V8" />
-                </svg>
-              </div>
-              <h3>מלאי ובנקים</h3>
-              <p>מלאי לפי מחסן, עלויות נחיתה, חשבונות בנק והתאמות.</p>
-            </div>
-            <div class="card">
-              <div class="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 5h16M4 12h16M4 19h10" />
-                </svg>
-              </div>
-              <h3>פרויקטים ולוחות</h3>
-              <p>לוחות עם קבוצות, תתי-משימות, אחראים, סטטוסים ועדכונים, וגם קנבן וכרטיסים.</p>
-            </div>
-            <div class="card">
-              <div class="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path
-                    d="M12 3l1.8 4.7L18 9l-4.2 1.3L12 15l-1.8-4.7L6 9l4.2-1.3L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"
-                  />
-                </svg>
-              </div>
-              <h3>מסכים בתיאור במילים</h3>
+            <div>
+              <div class="n">02</div>
+              <h3>גוררים ל-ERP4</h3>
               <p>
-                תארו מסך, שדה או טבלה במילים, ו-ERP4 בונה אותם. שום דבר לא משתנה בספרים עד שתאשרו.
+                ERP4 קורא את הקובץ, כולל העברית של פריוריטי, ומזהה לבד את הלקוחות, הספקים והחשבונות
+                לפי קבוצות מאזן הבוחן.
+              </p>
+            </div>
+            <div>
+              <div class="n">03</div>
+              <h3>בודקים וטוענים</h3>
+              <p>
+                הרצת ניסיון לכל שלב, ורק אז טעינה. טעינה חוזרת מעדכנת ולא יוצרת כפילויות, כך שאפשר
+                לעשות פעימה נוספת בסוף השנה.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="section-alt">
-        <div class="wrap split">
+      <section id="what">
+        <div class="wrap">
+          <div class="label">מה עובר</div>
+          <h2>הכול. <span class="soft">ממש הכול.</span></h2>
+          <div class="cells">
+            <div class="cell">
+              <div class="n">01</div>
+              <h3>כרטיסים</h3>
+              <p>לקוחות, ספקים ופריטים, עם מספר העוסק, הכתובת והמזהה המקורי מפריוריטי.</p>
+            </div>
+            <div class="cell">
+              <div class="n">02</div>
+              <h3>תוכנית החשבונות</h3>
+              <p>אותם קודים ואותם שמות כמו בפריוריטי, עם סוג החשבון לפי קבוצת מאזן הבוחן.</p>
+            </div>
+            <div class="cell">
+              <div class="n">03</div>
+              <h3>יתרות פתיחה</h3>
+              <p>
+                ליום החיתוך: חשבונות בפקודת פתיחה אחת, ולקוחות וספקים כחשבוניות פתוחות שאפשר לגבות
+                ולשלם.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">04</div>
+              <h3>ארכיון מסמכים</h3>
+              <p>כל החשבוניות, הקבלות והזיכויים עם השורות שלהם, לצפייה, מקושרים ללקוחות ולספקים.</p>
+            </div>
+            <div class="cell">
+              <div class="n">05</div>
+              <h3>כל תנועות היומן</h3>
+              <p>כל שורת יומן מהתקופה, לצפייה ולחיפוש, בלי להשפיע על הספרים ועל המע"מ.</p>
+            </div>
+            <div class="cell">
+              <div class="n">06</div>
+              <h3>שתי פעימות</h3>
+              <p>טוענים עכשיו לסוף השנה שעברה, וממשיכים לעבוד בפריוריטי עד המעבר הסופי.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="checks">
+        <div class="wrap two">
           <div>
-            <div class="eyebrow">אצלכם על השרת</div>
-            <h2>השרת שלכם. הנתונים שלכם. ה-AI שלכם.</h2>
-            <p class="section-lead">
-              פקודה אחת מתקינה את ERP4 עם HTTPS על כל שרת לינוקס עם Docker. שום דבר לא יוצא מהשרת
-              שלכם אלא אם חיברתם אותו.
+            <div class="label">בדיקות</div>
+            <h2>כל שקל מתאים. <span class="soft">ורואים את זה.</span></h2>
+            <p class="lede">
+              אחרי הטעינה ERP4 מציג התאמת מעבר: חשבון המעבר צריך להיות אפס, וכל כרטסת שווה לחשבון
+              הבקרה שלה. מה שלא נטען אוטומטית מופיע ברשימה, עם הסיבה.
             </p>
-            <ul class="checks">
+            <ul class="points">
               <li>
-                <span
-                  ><b>חמש דקות עד שזה רץ.</b> ההתקנה יוצרת את כל הסיסמאות, את החברה וקישור חד-פעמי
-                  לבעלים.</span
-                >
+                <span>01</span><span><b>הרצת ניסיון</b> לפני כל טעינה.</span>
               </li>
               <li>
-                <span
-                  ><b>ה-AI שלכם.</b> Claude, OpenAI, Gemini, Azure OpenAI או מודל ברשת שלכם. עובד גם
-                  בלי AI.</span
-                >
+                <span>02</span><span><b>בלי כפילויות</b> בטעינה חוזרת.</span>
               </li>
               <li>
-                <span><b>בלי טלמטריה.</b> שום דבר לא מדווח החוצה, והרישיון נבדק בלי חיבור.</span>
-              </li>
-              <li>
-                <span><b>עברית ואנגלית</b> מהיסוד, עם תמיכה מלאה מימין לשמאל.</span>
+                <span>03</span><span><b>מבנה אחיד, מע"מ ומספרי הקצאה</b> כבר בפנים.</span>
               </li>
             </ul>
           </div>
-          <div class="code" aria-label="פקודות התקנה">
-            <div><span class="c"># on a Linux server with Docker</span></div>
-            <div>git clone https://github.com/Itay-guttman/ERP4</div>
-            <div>cd ERP4 &amp;&amp; ./scripts/install.sh</div>
-            <br />
-            <div><span class="c"># the installer asks for</span></div>
-            <div><span class="k">company</span> <span class="s">"Acme Ltd"</span></div>
-            <div><span class="k">owner</span> <span class="s">"you@acme.com"</span></div>
-            <div>
-              <span class="k">domain</span> <span class="s">"erp.acme.com"</span>
-              <span class="c"># optional, for HTTPS</span>
-            </div>
-            <br />
-            <div><span class="c"># ✓ ERP4 is running. Set your password:</span></div>
-            <div>https://erp.acme.com/?set_password=…</div>
+          <div class="term rtl">
+            <pre>התאמת מעבר · 31/12/2025
+
+חשבון מעבר יתרות פתיחה      <span class="k">0.00</span>   <span class="s">✓</span>
+לקוחות מול חשבון הבקרה      <span class="k">0.00</span>   <span class="s">✓</span>
+ספקים מול חשבון הבקרה       <span class="k">0.00</span>   <span class="s">✓</span>
+מלאי מול שווי               <span class="k">0.00</span>   <span class="s">✓</span>
+
+<span class="c">נתוני הדגמה</span></pre>
           </div>
         </div>
       </section>
 
-      <section id="developers">
-        <div class="wrap split">
-          <div class="code" aria-label="ERP4 דרך MCP">
-            <div><span class="c">// Claude Code, Codex or Cursor: one MCP server</span></div>
-            <div>{</div>
-            <div><span class="k">"mcpServers"</span>: {</div>
-            <div>
-              <span class="k">"erp4"</span>: { <span class="k">"type"</span>:
-              <span class="s">"http"</span>,
-            </div>
-            <div>
-              <span class="k">"url"</span>: <span class="s">"https://erp.acme.com/mcp"</span> }
-            </div>
-            <div>}</div>
-            <div>}</div>
-            <br />
-            <div><span class="c">// or the TypeScript SDK and CLI</span></div>
-            <div><span class="k">erp4</span> query ledger.trialBalance asOf=2026-12-31</div>
-          </div>
-          <div>
-            <div class="eyebrow">בלי ראש, ומבוסס AI</div>
-            <h2>כל פעולה היא API, פקודת CLI וכלי MCP</h2>
-            <p class="section-lead">
-              סוכני AI עובדים מול ERP4 ישירות, לפי אותם כללים כמו אנשים: הרשאות משלהם, תור אישורים
-              ויומן ביקורת מלא.
-            </p>
-            <ul class="checks">
-              <li>
-                <span><b>REST API ו-OpenAPI</b> לכל פעולה ודוח.</span>
-              </li>
-              <li>
-                <span><b>שרת MCP</b> ל-Claude Code, Codex ו-Cursor.</span>
-              </li>
-              <li>
-                <span><b>SDK ו-CLI ב-TypeScript</b> ברישיון MIT.</span>
-              </li>
-              <li>
-                <span><b>סוכני AI</b> עם הרשאות משלהם, וכל פעולה שלהם נרשמת בשמם.</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="integrations" class="section-alt">
+      <section class="closing">
         <div class="wrap">
-          <div class="engini">
-            <div>
-              <div class="eyebrow">אינטגרציות ואוטומציות</div>
-              <h2>מחברים את ERP4 להכול עם Engini</h2>
-              <p class="section-lead">
-                אינטגרציות ואוטומציות עובדות דרך Engini: מאות אפליקציות, תהליכים וסוכני AI. כל אירוע
-                ב-ERP4 יכול להפעיל תהליך, ו-Engini פועל בחזרה ב-ERP4 דרך ה-API. ל-Engini יש תוכנית
-                חינמית נדיבה.
-              </p>
-              <div class="cta" style="justify-content: flex-start">
-                <a class="btn btn-brand" href="https://app.engini.io">פתיחת חשבון חינם ב-Engini</a>
-                <a class="btn" href="https://engini.ai">על Engini</a>
-              </div>
-            </div>
-            <div class="flow" aria-label="דוגמה לתהליך">
-              <div><span>כש</span>מופקת חשבונית ב-ERP4</div>
-              <div><span>אז</span>שולחים אותה לערוץ של הצוות ב-Slack</div>
-              <div><span>וגם</span>מוסיפים את הלקוח ל-CRM</div>
-              <div><span>וגם</span>שולחים תזכורת אם לא שולמה תוך 30 יום</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="israel">
-        <div class="wrap split">
-          <div>
-            <div class="eyebrow">נבנה בישראל</div>
-            <h2>רגולציה ישראלית ומעבר ממערכות אחרות, מוכנים</h2>
-            <p class="section-lead">
-              מודולים בתשלום, לפי הצורך, לחברות בישראל ולמי שעובר מ-ERP אחר.
-            </p>
-            <ul class="checks">
-              <li>
-                <span><b>מבנה אחיד</b> לרשות המסים.</span>
-              </li>
-              <li>
-                <span><b>דיווח מע"מ (PCN874)</b> ומספרי הקצאה לחשבוניות.</span>
-              </li>
-              <li>
-                <span
-                  ><b>מעבר מפריוריטי ומ-NetSuite</b>, כולל קובץ המבנה האחיד של פריוריטי, עם הרצת
-                  ניסיון לפני כל טעינה.</span
-                >
-              </li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>עוברים מפריוריטי?</h3>
-            <p>
-              מפיקים את קובץ המבנה האחיד מפריוריטי, גוררים אותו ל-ERP4, וטוענים לקוחות, ספקים,
-              פריטים, תוכנית חשבונות, יתרות פתיחה וארכיון מסמכים מלא. כל שלב נבדק קודם, וטעינה חוזרת
-              לא יוצרת כפילויות.
-            </p>
-            <span class="tag">מודול בתשלום</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="license" class="section-alt">
-        <div class="wrap">
-          <div class="eyebrow">קוד פתוח לקריאה</div>
-          <h2>חינם לעסק שלכם. פתוח לשיפורים שלכם.</h2>
-          <p class="section-lead">
-            ERP4 הוא לא קוד פתוח במובן הקלאסי: הליבה חינמית לשימוש ולשינוי בעסק שלכם, והקוד פתוח לכל
-            מי שרוצה לקרוא ולשפר.
+          <h2>מוכנים לעבור?</h2>
+          <p class="lede" style="margin-inline: auto">
+            מודולי המעבר והרגולציה הישראלית ניתנים ברישיון. הליבה של ERP4 חינמית לעסק שלכם.
           </p>
-          <div class="lic">
-            <div class="card">
-              <h3>הליבה: חינם</h3>
-              <p>
-                רישיון Sustainable Use, אותו רישיון של n8n. שימוש ושינוי לעסק שלכם, לשימוש אישי או
-                ללא מטרות רווח.
-              </p>
-            </div>
-            <div class="card">
-              <h3>SDK ו-CLI: MIT</h3>
-              <p>בונים על ERP4 מכל פרויקט, בלי תנאים.</p>
-            </div>
-            <div class="card">
-              <h3>מודולים בתשלום</h3>
-              <p>
-                רגולציה ישראלית ומיגרציה דורשות מפתח רישיון. אם הוא פג, הנתונים שלכם נשארים זמינים
-                לקריאה ולייצוא.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="final" id="start">
-        <div class="wrap">
-          <h2>קחו. תשתמשו. תשפרו.</h2>
-          <p class="section-lead">
-            התקינו את ERP4 בחמש דקות, ספרו לנו מה חסר, ושלחו בחזרה את מה שבניתם. מודולים, מסכים,
-            דוחות, תרגומים ורגולציה של מדינות נוספות מתקבלים בברכה.
-          </p>
-          <div class="cta">
-            <a class="btn btn-primary" href="https://github.com/Itay-guttman/ERP4">כוכב בגיטהאב</a>
-            <a class="btn" href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md"
-              >מדריך התקנה</a
-            >
-            <a class="btn" href="https://github.com/Itay-guttman/ERP4/blob/main/CONTRIBUTING.md"
-              >לתרום לפרויקט</a
-            >
+          <div class="actions">
+            <a class="btn btn-white" href="https://github.com/Itay-guttman/ERP4">ל-ERP4 בגיטהאב</a>
+            <a class="btn" href="../">English</a>
           </div>
         </div>
       </section>
@@ -420,34 +204,12 @@
 
     <footer>
       <div class="wrap foot">
-        <a class="brand" href="./">
-          <img class="logo-light" src="../assets/mark-light.png" alt="" />
-          <img class="logo-dark" src="../assets/mark-dark.png" alt="" />
-          ERP4
-        </a>
+        <span class="wordmark" aria-label="ERP4"></span>
         <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
-        <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">תיעוד</a>
-        <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">רישיון</a>
-        <a href="https://github.com/Itay-guttman/ERP4/security">אבטחה</a>
-        <a href="../privacy.html">פרטיות</a>
+        <a href="../privacy.html" lang="en">Privacy</a>
         <a href="../" hreflang="en" lang="en">English</a>
-        <span class="end"
-          >נבנה על ידי <a href="https://github.com/Itay-guttman">איתי גוטמן</a></span
-        >
+        <span class="by">נבנה על ידי <a href="https://github.com/Itay-guttman">איתי גוטמן</a></span>
       </div>
     </footer>
-
-    <script>
-      document.querySelectorAll('[data-copy]').forEach((b) =>
-        b.addEventListener('click', () => {
-          const text = document.getElementById(b.dataset.copy).querySelector('code').innerText;
-          navigator.clipboard.writeText(text.replace(/^\$\s*/, '')).then(() => {
-            const t = b.textContent;
-            b.textContent = b.dataset.done || 'Copied';
-            setTimeout(() => (b.textContent = t), 1500);
-          });
-        }),
-      );
-    </script>
   </body>
 </html>
