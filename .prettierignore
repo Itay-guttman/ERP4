@@ -3,3 +3,5 @@ specs/research
 pnpm-lock.yaml
 dist
 coverage
+site/es
+site/de

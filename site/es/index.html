@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>ERP4: El ERP que es tuyo</title>
+    <meta
+      name="description"
+      content="ERP4 es un ERP nativo de IA que ejecutas en tu propio servidor. Contabilidad, ventas, compras, inventario y proyectos, con API, servidor MCP y SDK. Gratis para tu propio negocio."
+    />
+    <meta property="og:title" content="ERP4: El ERP que es tuyo" />
+    <meta
+      property="og:description"
+      content="Un ERP nativo de IA que ejecutas en tu propio servidor. Tu base de datos, tu IA, tus reglas."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://erp-4.com/es/" />
+    <link rel="alternate" hreflang="en" href="https://erp-4.com/" />
+    <link rel="alternate" hreflang="es" href="https://erp-4.com/es/" />
+    <link rel="alternate" hreflang="de" href="https://erp-4.com/de/" />
+    <link rel="alternate" hreflang="he" href="https://erp-4.com/he/" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/site.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="../" aria-label="Inicio de ERP4"><span class="wordmark"></span></a>
+        <nav class="links" aria-label="Principal">
+          <a href="#product">Producto</a>
+          <a href="#agents">Agentes</a>
+          <a href="#integrations">Integraciones</a>
+          <a href="#license">Licencia</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Documentación</a>
+        </nav>
+        <div class="end">
+          <details class="langs">
+            <summary aria-label="Language">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"
+                /></svg
+              ><span>ES</span>
+            </summary>
+            <div class="menu">
+              <a href="../" hreflang="en" lang="en">English</a
+              ><a href="../es/" hreflang="es" lang="es" aria-current="page">Español</a
+              ><a href="../de/" hreflang="de" lang="de">Deutsch</a
+              ><a href="../he/" hreflang="he" lang="he">עברית</a>
+            </div>
+          </details>
+          <a
+            class="btn btn-sm hide-xs"
+            href="https://upbeat-renewal-production-f64e0803.up.railway.app/"
+            >Iniciar sesión</a
+          >
+          <a class="btn btn-sm btn-white" href="https://github.com/Itay-guttman/ERP4">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"
+              />
+            </svg>
+            Star
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="wrap">
+          <a class="kicker" href="https://github.com/Itay-guttman/ERP4/releases"
+            ><i></i>v0.1 · ya es público en GitHub</a
+          >
+          <h1>El ERP que es tuyo.<br /><span class="soft">Hecho para agentes de IA.</span></h1>
+          <p class="sub">
+            Contabilidad, ventas, compras, inventario y proyectos en un solo sistema que corre en tu servidor, con tu base de datos y el modelo que elijas. Gratis para tu propio negocio.
+          </p>
+          <div class="actions">
+            <a
+              class="btn btn-white"
+              href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md"
+              >Instálalo en 5 minutos →</a
+            >
+            <div class="cmd" id="install">
+              <span>$</span>
+              <code
+                >git clone https://github.com/Itay-guttman/ERP4 &amp;&amp;
+                ./ERP4/scripts/install.sh</code
+              >
+              <button class="copy" type="button" data-copy="install">Copiar</button>
+            </div>
+          </div>
+
+          <div class="window" aria-label="ERP4, un balance de comprobación y un comando de agente (datos de demostración)">
+            <div class="chrome"><b></b><b></b><b></b><span>erp.acme.com</span></div>
+            <div class="app">
+              <div class="rail">
+                <div>Inicio</div>
+                <div class="sep">Contabilidad</div>
+                <div class="on">Balance de comprobación</div>
+                <div>Diario</div>
+                <div>Facturas</div>
+                <div>Facturas de proveedor</div>
+                <div class="sep">Operaciones</div>
+                <div>Inventario</div>
+                <div>Proyectos</div>
+                <div>Agentes de IA</div>
+              </div>
+              <div class="main">
+                <h4>Balance de comprobación</h4>
+                <div class="meta">Acme Ltd · al 31 dic 2026 · USD</div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Cuenta</th>
+                      <th class="hide-sm">Código</th>
+                      <th class="num">Debe</th>
+                      <th class="num">Haber</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Bancos</td>
+                      <td class="code hide-sm">1100</td>
+                      <td class="num">482,910.00</td>
+                      <td class="num">—</td>
+                    </tr>
+                    <tr>
+                      <td>Cuentas por cobrar</td>
+                      <td class="code hide-sm">1300</td>
+                      <td class="num">126,400.00</td>
+                      <td class="num">—</td>
+                    </tr>
+                    <tr>
+                      <td>Inventario</td>
+                      <td class="code hide-sm">1400</td>
+                      <td class="num">88,250.00</td>
+                      <td class="num">—</td>
+                    </tr>
+                    <tr>
+                      <td>Cuentas por pagar</td>
+                      <td class="code hide-sm">2100</td>
+                      <td class="num">—</td>
+                      <td class="num">71,380.00</td>
+                    </tr>
+                    <tr>
+                      <td>Ingresos</td>
+                      <td class="code hide-sm">4100</td>
+                      <td class="num">—</td>
+                      <td class="num">926,180.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="palette">
+                  <div class="q"><span>agent</span>Factura a Globex 12 licencias, pago a 30 días</div>
+                  <div class="r">
+                    <div><b>✓</b>Borrador INV-2026-0418 · >4,400.00</div>
+                    <div><b>✓</b>Validada con las reglas del ERP · pendiente de aprobación</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="product">
+        <div class="wrap">
+          <div class="label">Producto</div>
+          <h2>Un ERP completo. <span class="soft">No un montón de apps.</span></h2>
+          <p class="lede">
+            Libros que siempre cuadran, documentos que nunca cambian una vez contabilizados y pantallas que adaptas a tu negocio. Todas las reglas de un ERP real, sin el proyecto de implantación.
+          </p>
+          <div class="cells">
+            <div class="cell">
+              <div class="n">01</div>
+              <h3>Contabilidad general</h3>
+              <p>
+                Libro mayor con asientos inmutables, periodos, balance de comprobación, balance general, pérdidas y ganancias y multimoneda.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">02</div>
+              <h3>Ventas y cobros</h3>
+              <p>Pedidos, albaranes, facturas, cobros, notas de crédito y antigüedad de saldos.</p>
+            </div>
+            <div class="cell">
+              <div class="n">03</div>
+              <h3>Compras y pagos</h3>
+              <p>Órdenes de compra, recepciones, facturas de proveedor, pagos y retenciones.</p>
+            </div>
+            <div class="cell">
+              <div class="n">04</div>
+              <h3>Inventario y bancos</h3>
+              <p>Stock por almacén, coste en destino, cuentas bancarias y conciliación.</p>
+            </div>
+            <div class="cell">
+              <div class="n">05</div>
+              <h3>Proyectos y tableros</h3>
+              <p>Tableros con grupos, subtareas, responsables y estados, además de vistas kanban y de tarjetas.</p>
+            </div>
+            <div class="cell">
+              <div class="n">06</div>
+              <h3>Pantallas con un prompt</h3>
+              <p>
+                Describe una pantalla, un campo o una tabla y ERP4 la construye. Nada toca tu contabilidad hasta que lo apruebas.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="agents">
+        <div class="wrap two">
+          <div>
+            <div class="label">Agentes</div>
+            <h2>Cada función es una API, un comando CLI y una herramienta MCP.</h2>
+            <p class="lede">
+              Conecta Claude Code, Codex o Cursor a tu ERP. Los agentes trabajan con las mismas reglas que las personas: sus propios permisos, una cola de aprobación y una auditoría completa.
+            </p>
+            <ul class="points">
+              <li>
+                <span>01</span
+                ><span><b>API REST y OpenAPI</b> para cada comando e informe.</span>
+              </li>
+              <li>
+                <span>02</span><span><b>Servidor MCP</b> integrado, una línea de configuración.</span>
+              </li>
+              <li>
+                <span>03</span><span><b>SDK y CLI en TypeScript</b>, con licencia MIT.</span>
+              </li>
+              <li>
+                <span>04</span
+                ><span
+                  ><b>Usa tu propio modelo:</b> Claude, OpenAI, Gemini, Azure o uno en tu red.</span
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="term">
+            <pre><span class="c"># .mcp.json for Claude Code, Codex or Cursor</span>
+{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"erp4"</span>: { "type": "http", "url": "https://erp.acme.com/mcp" }
+  }
+}
+
+<span class="c"># or straight from the terminal</span>
+$ erp4 query ledger.trialBalance asOf=2026-12-31
+$ erp4 run ar.createCustomer code=C9 nameEn=Globex currency=USD
+<span class="s">✓ created C9 · audited as agent "ops-bot" on behalf of dana@acme.com</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="selfhost">
+        <div class="wrap two">
+          <div class="term">
+            <pre>$ git clone https://github.com/Itay-guttman/ERP4
+$ cd ERP4 &amp;&amp; ./scripts/install.sh
+
+  company   <span class="k">Acme Ltd</span>
+  owner     <span class="k">dana@acme.com</span>
+  domain    <span class="k">erp.acme.com</span>  <span class="c"># optional, for HTTPS</span>
+
+<span class="s">✓ PostgreSQL ready</span>
+<span class="s">✓ ERP4 running at https://erp.acme.com</span>
+<span class="s">✓ Owner link sent (valid 72h)</span></pre>
+          </div>
+          <div>
+            <div class="label">Autoalojado</div>
+            <h2>Tu servidor. Tus datos. <span class="soft">Tus reglas.</span></h2>
+            <p class="lede">
+              Un solo comando instala ERP4 con HTTPS en cualquier servidor Linux con Docker. Sin telemetría, sin llamadas a casa, y la licencia se valida sin conexión.
+            </p>
+            <ul class="points">
+              <li>
+                <span>01</span><span><b>Cinco minutos</b> desde el clon hasta una empresa funcionando.</span>
+              </li>
+              <li>
+                <span>02</span
+                ><span><b>Seguridad a nivel de fila</b> por empresa, decimales exactos para el dinero.</span>
+              </li>
+              <li>
+                <span>03</span
+                ><span><b>Inglés y hebreo</b> desde el núcleo, con soporte completo de derecha a izquierda.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="integrations">
+        <div class="wrap">
+          <div class="band">
+            <div>
+              <div class="label">Integraciones</div>
+              <h3 style="margin-block-start: 12px">Conecta ERP4 con todo a través de Engini.</h3>
+              <p>
+                Las integraciones y automatizaciones funcionan con Engini: cientos de apps, flujos y agentes de IA, activados por cualquier evento de ERP4. Plan gratuito generoso.
+              </p>
+            </div>
+            <div class="actions">
+              <a class="btn btn-white" href="https://app.engini.io">Empieza gratis en Engini</a>
+              <a class="btn" href="https://engini.ai">engini.ai</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="license">
+        <div class="wrap">
+          <div class="label">Licencia</div>
+          <h2>Gratis para tu negocio. <span class="soft">Abierto a tus mejoras.</span></h2>
+          <p class="lede">
+            Código disponible, no código abierto en el sentido clásico: lee cada línea, úsalo en tu empresa y comparte lo que construyas.
+          </p>
+          <div class="lic">
+            <div>
+              <h3>Núcleo: gratis</h3>
+              <p>
+                Sustainable Use License, la misma licencia que n8n. Úsalo y modifícalo para tu propio negocio.
+              </p>
+            </div>
+            <div>
+              <h3>SDK y CLI: MIT</h3>
+              <p>Construye sobre ERP4 desde cualquier proyecto, sin condiciones.</p>
+            </div>
+            <div>
+              <h3>Módulos de pago</h3>
+              <p>
+                Los módulos de normativa y migración requieren una clave. Si caduca, tus datos siguen disponibles para leer y exportar.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="wrap">
+          <h2>Tu ERP, tuyo.</h2>
+          <p class="lede" style="margin-inline: auto">
+            Instálalo en cinco minutos. Cuéntanos qué falta. Comparte lo que construyas.
+          </p>
+          <div class="actions">
+            <a class="btn btn-white" href="https://github.com/Itay-guttman/ERP4">Star en GitHub</a>
+            <a class="btn" href="https://github.com/Itay-guttman/ERP4/blob/main/CONTRIBUTING.md"
+              >Contribuir</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap foot">
+        <span class="wordmark" aria-label="ERP4"></span>
+        <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
+        <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Documentación</a>
+        <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">Licencia</a>
+        <a href="../privacy.html">Privacidad</a>
+        <span class="by">Creado por <a href="https://github.com/Itay-guttman">Itay Guttman</a></span>
+      </div>
+    </footer>
+
+    <script>
+      document.addEventListener('click', (e) => {
+        document.querySelectorAll('details.langs[open]').forEach((d) => {
+          if (!d.contains(e.target)) d.open = false;
+        });
+      });
+      document.querySelectorAll('[data-copy]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const text = document.getElementById(b.dataset.copy).querySelector('code').innerText;
+          navigator.clipboard.writeText(text).then(() => {
+            const t = b.textContent;
+            b.textContent = b.dataset.done || 'Copied';
+            setTimeout(() => (b.textContent = t), 1500);
+          });
+        }),
+      );
+    </script>
+  </body>
+</html>

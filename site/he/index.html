@@ -12,6 +12,8 @@
     <meta property="og:title" content="ERP4: עוברים מפריוריטי" />
     <meta property="og:url" content="https://erp-4.com/he/" />
     <link rel="alternate" hreflang="en" href="https://erp-4.com/" />
+    <link rel="alternate" hreflang="es" href="https://erp-4.com/es/" />
+    <link rel="alternate" hreflang="de" href="https://erp-4.com/de/" />
     <link rel="alternate" hreflang="he" href="https://erp-4.com/he/" />
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,7 +55,28 @@
           <a href="#checks">בדיקות</a>
         </nav>
         <div class="end">
-          <a class="lang" href="../" hreflang="en" lang="en">English</a>
+          <details class="langs">
+            <summary aria-label="Language">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"
+                /></svg
+              ><span>HE</span>
+            </summary>
+            <div class="menu">
+              <a href="../" hreflang="en" lang="en">English</a
+              ><a href="../es/" hreflang="es" lang="es">Español</a
+              ><a href="../de/" hreflang="de" lang="de">Deutsch</a
+              ><a href="../he/" hreflang="he" lang="he" aria-current="page">עברית</a>
+            </div>
+          </details>
           <a class="btn btn-sm btn-white" href="https://github.com/Itay-guttman/ERP4">GitHub</a>
         </div>
       </div>
@@ -207,9 +230,15 @@
         <span class="wordmark" aria-label="ERP4"></span>
         <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
         <a href="../privacy.html" lang="en">Privacy</a>
-        <a href="../" hreflang="en" lang="en">English</a>
         <span class="by">נבנה על ידי <a href="https://github.com/Itay-guttman">איתי גוטמן</a></span>
       </div>
     </footer>
+    <script>
+      document.addEventListener('click', (e) => {
+        document.querySelectorAll('details.langs[open]').forEach((d) => {
+          if (!d.contains(e.target)) d.open = false;
+        });
+      });
+    </script>
   </body>
 </html>
