@@ -145,7 +145,7 @@ interface Token {
   revoked_at: string | null;
 }
 
-/** AI workers: named agents with their own permissions, connected over MCP or the API. */
+/** AI agents: named agents with their own permissions, connected over MCP or the API. */
 export function AiWorkersPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
