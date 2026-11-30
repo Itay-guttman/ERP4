@@ -65,6 +65,15 @@ export function canRun(actor: Actor, command: string): boolean {
     return false; // people shape screens
   if (command === 'doc.saveProfile') return false; // people set the company's documents
   if (command.startsWith('apps.')) return false; // people (owners) install apps
+  // People decide approvals and the Spend settings; agents prepare, submit and post.
+  // Approval rules decide who approves: owners only (the database enforces it too).
+  if (
+    command === 'spend.approve' ||
+    command === 'spend.reject' ||
+    command === 'spend.setSettings' ||
+    command.startsWith('spend.approval_rule.')
+  )
+    return false;
   // The archive of the previous system is history: only tokens that name the command load it.
   if (command.startsWith('arch.'))
     return actor.agent.write && (actor.agent.commands ?? []).includes(command);

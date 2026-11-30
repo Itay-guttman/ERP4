@@ -80,39 +80,41 @@ export function registerModules(deps: Deps, modules: ModuleDef[]): void {
   for (const m of modules) {
     for (const e of m.entities) {
       checkEntity(e);
-      defineCommand(deps, {
-        name: `${e.name}.create`,
-        module: m.key,
-        summary: `Create a ${e.label.en.toLowerCase()}.`,
-        input: createSchema(e),
-        operationKey: false,
-        entity: e.name,
-        handle: async (c: PoolClient, x, by) => {
-          const defs = await customDefs(c, x.companyId, e);
-          await liveRefs(c, e, x);
-          await checkPeople(c, x.companyId, x['custom'] as Record<string, unknown>, defs);
-          return createRow(c, e, x, by, defs);
-        },
-        recordId: (r) => r.id,
-        after: (_r, x) => x,
-      });
-      defineCommand(deps, {
-        name: `${e.name}.update`,
-        module: m.key,
-        summary: `Update a ${e.label.en.toLowerCase()} (send only the fields to change).`,
-        input: updateSchema(e),
-        operationKey: false,
-        entity: e.name,
-        handle: async (c: PoolClient, x) => {
-          const defs = await customDefs(c, x.companyId, e);
-          await liveRefs(c, e, x);
-          await checkPeople(c, x.companyId, x['custom'] as Record<string, unknown>, defs);
-          return updateRow(c, e, x, defs);
-        },
-        recordId: (r) => r.id,
-        after: (_r, x) => x,
-      });
-      if (e.archivable)
+      if (!e.readonly)
+        defineCommand(deps, {
+          name: `${e.name}.create`,
+          module: m.key,
+          summary: `Create a ${e.label.en.toLowerCase()}.`,
+          input: createSchema(e),
+          operationKey: false,
+          entity: e.name,
+          handle: async (c: PoolClient, x, by) => {
+            const defs = await customDefs(c, x.companyId, e);
+            await liveRefs(c, e, x);
+            await checkPeople(c, x.companyId, x['custom'] as Record<string, unknown>, defs);
+            return createRow(c, e, x, by, defs);
+          },
+          recordId: (r) => r.id,
+          after: (_r, x) => x,
+        });
+      if (!e.readonly)
+        defineCommand(deps, {
+          name: `${e.name}.update`,
+          module: m.key,
+          summary: `Update a ${e.label.en.toLowerCase()} (send only the fields to change).`,
+          input: updateSchema(e),
+          operationKey: false,
+          entity: e.name,
+          handle: async (c: PoolClient, x) => {
+            const defs = await customDefs(c, x.companyId, e);
+            await liveRefs(c, e, x);
+            await checkPeople(c, x.companyId, x['custom'] as Record<string, unknown>, defs);
+            return updateRow(c, e, x, defs);
+          },
+          recordId: (r) => r.id,
+          after: (_r, x) => x,
+        });
+      if (e.archivable && !e.readonly)
         for (const [verb, what] of [
           ['archive', 'Archive a'],
           ['restore', 'Restore an archived'],

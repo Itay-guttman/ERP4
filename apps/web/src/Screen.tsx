@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  FileText,
   CircleDot,
   MessageSquarePlus,
   Columns3,
@@ -121,6 +122,8 @@ export interface Source {
   actions: FormAction[];
   /** Printable documents (legal ones: original, then copies). */
   prints?: PrintVariant[];
+  /** Optional fields shown until the company picks its own columns. */
+  defaultFields?: string[];
   /** Tables built in Studio: their own data API, real columns, and inline editing of every cell. */
   io?: {
     list: (parentId?: string) => Promise<Row[]>;
@@ -140,10 +143,12 @@ export const fromEntity = (e: EntityDef & { customizable?: boolean }): Source =>
   display: e.display,
   fields: e.fields,
   listPath: `/v1/e/${e.name}`,
-  create: { command: `${e.name}.create` },
-  update: { command: `${e.name}.update` },
-  custom: e.customizable === false ? false : 'entity',
-  actions: [],
+  ...(e.readonly
+    ? {}
+    : { create: { command: `${e.name}.create` }, update: { command: `${e.name}.update` } }),
+  custom: e.customizable === false || e.readonly ? false : 'entity',
+  actions: e.recordActions ?? [],
+  ...(e.defaultFields?.length ? { defaultFields: e.defaultFields } : {}),
 });
 
 export const fromForm = (f: FormDefDto): Source => ({
@@ -303,6 +308,80 @@ const EMPTY_STYLES: Record<string, 'fill' | 'pill'> = {};
 const EMPTY_LANES: string[] = [];
 
 /** Opens the printable document in a new window (the first print is the original). */
+/**
+ * The original document of the selected record (an invoice, a receipt, a quote) beside its fields,
+ * as Stampli and Priority show it: the archived file itself, never a copy.
+ */
+function FilePreview({ s, row }: { s: Source; row: Row }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(true);
+  const field = s.fields.find((f) => f.type === 'ref' && f.ref === 'spend.file');
+  const fileId = s.name === 'spend.file' ? row.id : field ? row[field.key] : null;
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (typeof fileId !== 'string' || !fileId) return;
+    let alive = true;
+    let made: string | null = null;
+    setUrl(null);
+    setFailed(false);
+    // Fetched with the person's own credentials, then shown from memory (works with every login).
+    void (async () => {
+      try {
+        const id = await loadIdentity();
+        const r = await fetch(
+          `/v1/spend/files/${encodeURIComponent(fileId)}?companyId=${encodeURIComponent(id.companyId)}`,
+          { headers: { 'x-erp4-user': id.userId, 'x-erp4-companies': id.companyIds.join(',') } },
+        );
+        if (!r.ok) throw new Error(String(r.status));
+        made = URL.createObjectURL(await r.blob());
+        if (alive) setUrl(made);
+      } catch {
+        if (alive) setFailed(true);
+      }
+    })();
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [fileId]);
+  if (typeof fileId !== 'string' || !fileId) return null;
+  return (
+    <div className="rounded-md border border-line bg-panel">
+      <div className="flex items-center gap-2 px-3 py-2 text-[13px]">
+        <FileText size={14} className="text-muted" />
+        <button
+          type="button"
+          className="font-medium hover:underline"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? t('scr.hideFile') : t('scr.showFile')}
+        </button>
+        {url && (
+          <a
+            className="ms-auto text-muted hover:text-fg"
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t('scr.openFile')}
+          </a>
+        )}
+      </div>
+      {open && failed && (
+        <div className="px-3 pb-3 text-[13px] text-danger">{t('scr.fileFailed')}</div>
+      )}
+      {open && url && (
+        <iframe
+          title={t('scr.showFile')}
+          src={url}
+          className="h-[560px] w-full rounded-b-md border-t border-line bg-white"
+        />
+      )}
+    </div>
+  );
+}
+
 export async function printDoc(form: string, id: string, variant = ''): Promise<void> {
   const w = window.open('', '_blank');
   const who = await loadIdentity();
@@ -405,7 +484,7 @@ export function Screen({
   });
   const view = views.data?.find((v) => v.view === s.name);
   const customs = s.custom ? (fieldsQ.data ?? []).filter((c) => c.entity === s.name) : [];
-  const extra = [...(view?.fields ?? []), ...(show ?? [])];
+  const extra = [...(view?.fields ?? s.defaultFields ?? []), ...(show ?? [])];
   const layout: Layout = forced ?? view?.layout ?? 'table';
 
   // Minimal by default: required fields, the record's name and computed facts; "+" adds the rest.
@@ -874,6 +953,8 @@ export function Screen({
           )
         }
       </RefLabels>
+
+      {selectedRow && depth === 0 && <FilePreview s={s} row={selectedRow} />}
 
       {/* Sub-forms of the selected record (Priority's lower screens), down to grandchildren. */}
       {selectedRow && shownChildren.length > 0 && depth < 10 && (

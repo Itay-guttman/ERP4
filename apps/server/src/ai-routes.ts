@@ -91,7 +91,16 @@ const testLimit = (userId: string) => {
   return true;
 };
 
-export function registerAi(d: AiDeps): void {
+/** Model work for other modules (reading invoices and receipts), metered like the assistant. */
+export interface AiRunner {
+  run<T>(
+    a: Actor,
+    companyId: string,
+    fn: (llm: Llm, meter: (u: PlanUsage) => Promise<void>) => Promise<T>,
+  ): Promise<{ ok: true; value: T } | { ok: false; status: number; body: unknown }>;
+}
+
+export function registerAi(d: AiDeps): AiRunner {
   const { app, runtime } = d;
   const factory = d.llmFactory ?? createLlm;
 
@@ -220,6 +229,8 @@ export function registerAi(d: AiDeps): void {
   const resolveLlm = async (
     a: Actor,
     companyId: string,
+    /** Agents use only the company's own provider, never ERP4's free credits. */
+    allowPlatform = true,
   ): Promise<
     { llm: Llm; platform: boolean; provider: string } | { error: string; code?: string }
   > => {
@@ -245,7 +256,7 @@ export function registerAi(d: AiDeps): void {
         platform: false,
         provider: p.kind,
       };
-    if (!platformKey())
+    if (!platformKey() || !allowPlatform)
       return {
         error: 'no AI provider is set; add your key in Settings → AI (ERP4 works without AI)',
       };
@@ -312,7 +323,7 @@ export function registerAi(d: AiDeps): void {
   ): Promise<Run<T>> => {
     let r: Awaited<ReturnType<typeof resolveLlm>>;
     try {
-      r = await resolveLlm(a, companyId);
+      r = await resolveLlm(a, companyId, !a.agent);
     } catch (err) {
       if (err instanceof AiError) return aiFailed(a, companyId, err);
       throw err;
@@ -667,4 +678,6 @@ export function registerAi(d: AiDeps): void {
     if (!out.ok) return reply.code(out.status).send(out.body);
     return out.value;
   });
+
+  return { run: (a, companyId, fn) => withLlm(a, companyId, 'ask', fn) };
 }

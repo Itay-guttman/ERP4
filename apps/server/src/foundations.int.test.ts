@@ -256,7 +256,18 @@ describe('module foundations', () => {
     const pages = (
       await app.inject({ method: 'GET', url: '/v1/ui/modules', headers: headers() })
     ).json() as { modules: { key: string }[] };
-    expect(pages.modules.map((m) => m.key)).toEqual(['imp', 'mfg', 'crm', 'hr', 'proj', 'fa']);
+    expect(pages.modules.map((m) => m.key)).toEqual([
+      'imp',
+      'mfg',
+      'crm',
+      'hr',
+      'proj',
+      'fa',
+      'proc',
+      'apinv',
+      'exp',
+      'spend',
+    ]);
     // Integrations and automations run only through Engini: no rule, flow or webhook commands.
     for (const name of ['auto.rule.create', 'auto.runRule', 'auto.saveFlow', 'intg.saveWebhook'])
       expect((await send(name, {})).statusCode).toBe(404);

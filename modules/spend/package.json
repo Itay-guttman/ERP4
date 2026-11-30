@@ -1,0 +1,24 @@
+{
+  "name": "@erp4/spend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@erp4/ap": "workspace:*",
+    "@erp4/entities": "workspace:*",
+    "@erp4/ledger": "workspace:*",
+    "@erp4/purchasing": "workspace:*",
+    "decimal.js": "^10.6.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

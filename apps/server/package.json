@@ -30,6 +30,7 @@
     "@erp4/purchasing": "workspace:*",
     "@erp4/reg-il": "workspace:*",
     "@erp4/sales": "workspace:*",
+    "@erp4/spend": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "decimal.js": "^10.6.0",
     "fastify": "^5.12.8",

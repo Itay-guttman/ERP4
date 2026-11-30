@@ -85,6 +85,20 @@ export const MEANING: Record<string, string> = {
   high: 'purple',
   medium: 'blue',
   low: 'teal',
+  // Spend apps: waiting is orange, decided is green or red, done is dark green.
+  pending: 'orange',
+  submitted: 'orange',
+  waiting: 'gray',
+  approved: 'teal',
+  rejected: 'red',
+  duplicate: 'red',
+  posted: 'blue',
+  ordered: 'blue',
+  reimbursed: 'green',
+  awarded: 'green',
+  declined: 'gray',
+  skipped: 'gray',
+  closed: 'gray',
 };
 
 export interface StatusOption {

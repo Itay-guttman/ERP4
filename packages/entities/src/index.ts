@@ -1,6 +1,8 @@
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 
+export { L, bool, date, email, longtext, money, num, phone, ref, status, text } from './defs.ts';
+
 /**
  * Schema-driven entities for module foundations (CRM, HR, projects, assets...). A module
  * describes its tables once; the server derives validated create/update/list commands (on the
@@ -26,6 +28,8 @@ export interface FieldDef {
   list?: boolean;
   /** Personal data (e.g. national ID): never returned by list queries, so not by API or MCP lists. */
   sensitive?: boolean;
+  /** Set only by the module's own commands (a status, a total): shown, never edited by hand. */
+  readonly?: boolean;
 }
 
 export interface EntityDef {
@@ -42,6 +46,28 @@ export interface EntityDef {
   customizable?: boolean;
   /** Records are archived and restored (`archived_at`), never deleted; lists hide archived ones. */
   archivable?: boolean;
+  /** Written only by the module's commands: no generic create or update (a log, an archive). */
+  readonly?: boolean;
+  /** Buttons on the selected record (Submit, Approve, Post): each runs a catalog command. */
+  recordActions?: RecordAction[];
+  /** Optional fields the screen shows until the company picks its own with "+". */
+  defaultFields?: string[];
+}
+
+/** A button on a selected record: runs `command` with the record's fields mapped by `from`. */
+export interface RecordAction {
+  key: string;
+  label: Localized;
+  command: string;
+  /** Command input key -> record field (usually { id: 'id' }). */
+  from: Record<string, string>;
+  /** The command input that takes a date the person picks (defaults to today). */
+  date?: string;
+  /** The command input that takes an exchange rate (asked when the record is in a foreign currency). */
+  rate?: string;
+  /** Shown only while the record's field holds one of these values. */
+  when?: { field: string; in: string[] };
+  fixed?: Record<string, unknown>;
 }
 
 /** A column a company added to an entity (ui.custom_field); values live in the row's `custom`. */
@@ -226,6 +252,7 @@ function requiredText(f: FieldDef, s: z.ZodType): z.ZodType {
 export function createSchema(e: EntityDef) {
   const shape: Record<string, z.ZodType> = { companyId: z.uuid() };
   for (const f of e.fields) {
+    if (f.readonly) continue;
     const s = requiredText(f, fieldSchema(f));
     shape[f.key] = f.required ? s : s.nullable().optional();
   }
@@ -238,6 +265,7 @@ export function createSchema(e: EntityDef) {
 export function updateSchema(e: EntityDef) {
   const shape: Record<string, z.ZodType> = { companyId: z.uuid(), id: z.uuid() };
   for (const f of e.fields) {
+    if (f.readonly) continue;
     const s = requiredText(f, fieldSchema(f));
     shape[f.key] = (f.required ? s : s.nullable()).optional();
   }

@@ -5,3 +5,4 @@ export * from './ask.ts';
 export * from './eval.ts';
 export * from './widget.ts';
 export * from './assist.ts';
+export * from './extract.ts';

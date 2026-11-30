@@ -27,6 +27,7 @@ import { BankError } from '@erp4/bank';
 import { PostingError } from '@erp4/ledger';
 import { InventoryError } from '@erp4/inventory';
 import { PurchasingError } from '@erp4/purchasing';
+import { SpendError } from '@erp4/spend';
 import { SalesError } from '@erp4/sales';
 import { AssetsError, ImportsError, ManufacturingError } from '@erp4/foundations';
 import { CustomValueError, EntityNotFound } from '@erp4/entities';
@@ -50,6 +51,7 @@ import { registerOperations } from './operations-routes.ts';
 import { registerCustomModules } from './custom-modules.ts';
 import { registerMcp } from './mcp.ts';
 import { registerAi } from './ai-routes.ts';
+import { registerSpend } from './spend-routes.ts';
 import { registerGovernance } from './governance.ts';
 import { registerIntegrations, startIntegrationWorker } from './integrations.ts';
 import { registerNotifications } from './notifications.ts';
@@ -198,6 +200,7 @@ export function buildApp(
       err instanceof PostingError ||
       err instanceof InventoryError ||
       err instanceof PurchasingError ||
+      err instanceof SpendError ||
       err instanceof SalesError ||
       err instanceof AssetsError ||
       err instanceof ManufacturingError ||
@@ -502,7 +505,7 @@ export function buildApp(
   registerOpening(deps);
   registerMigration(deps);
   registerExcelMigration(deps);
-  registerAi({
+  const ai = registerAi({
     app,
     runtime,
     studio,
@@ -511,6 +514,7 @@ export function buildApp(
     catalog,
     llmFactory: opts.llmFactory,
   });
+  registerSpend(deps, ai);
   const license = new License();
   app.addHook('onReady', async () => license.load(studio));
   registerLicenseRoutes({ app, studio, license, actorOf, canAdminStudio });

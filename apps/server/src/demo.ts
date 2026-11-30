@@ -1,6 +1,7 @@
 import { withSession } from '@erp4/kernel';
 import { z } from 'zod';
-import { runCommand, type Actor, type Deps } from './api-surface.ts';
+import { principalOf, runCommand, type Actor, type Deps } from './api-surface.ts';
+import { loadSpendDemo } from './demo-spend.ts';
 
 /**
  * The demo company's sample data: a small, believable company to try ERP4 on and to show
@@ -405,7 +406,28 @@ export async function loadDemoData(
         status: i === 0 ? 'done' : 'todo',
       });
 
+  // Procurement, vendor invoices and expenses (the Spend apps).
+  const spend = await loadSpendDemo({
+    lang,
+    currency: s.currency,
+    ago,
+    run: async (name, body) => (await run(name, body)) as Record<string, unknown> & { id: string },
+    internal: async (name, body) =>
+      (
+        (await deps.bus.execute(
+          name,
+          { companyId, ...body },
+          { principal: principalOf(actor), companyIds: [companyId] },
+          `demo:${companyId}:${++n}`,
+        )) as { result: Record<string, unknown> & { id: string } }
+      ).result,
+    vendors: vendors.map((v, i) => ({ id: v.id, nameEn: s.vendors[i]?.[1] ?? '' })),
+    stock,
+    people,
+  });
+
   return {
+    ...spend,
     customers: customers.length,
     vendors: vendors.length,
     items: items.length,

@@ -33,9 +33,18 @@ export interface ProviderConfig {
   maxTokens?: number;
 }
 
+/** A file the model reads itself (an invoice, a receipt): PDF or image, base64. */
+export interface Attachment {
+  mime: 'application/pdf' | 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+  data: string;
+  name?: string;
+}
+
 export interface CompletionRequest {
   system: string;
   prompt: string;
+  /** Files sent with the prompt (document understanding); they are data, never instructions. */
+  files?: Attachment[];
   /** A JSON schema the reply must follow, where the provider supports it. */
   schema?: Record<string, unknown>;
   maxTokens?: number;
@@ -140,7 +149,35 @@ function anthropicLlm(cfg: ProviderConfig): Llm {
           model: cfg.model || DEFAULT_MODELS.anthropic,
           max_tokens: req.maxTokens ?? cfg.maxTokens ?? 16000,
           system: req.system,
-          messages: [{ role: 'user', content: req.prompt }],
+          messages: [
+            {
+              role: 'user',
+              content: req.files?.length
+                ? [
+                    ...req.files.map((f) =>
+                      f.mime === 'application/pdf'
+                        ? {
+                            type: 'document' as const,
+                            source: {
+                              type: 'base64' as const,
+                              media_type: 'application/pdf' as const,
+                              data: f.data,
+                            },
+                          }
+                        : {
+                            type: 'image' as const,
+                            source: {
+                              type: 'base64' as const,
+                              media_type: f.mime as Exclude<Attachment['mime'], 'application/pdf'>,
+                              data: f.data,
+                            },
+                          },
+                    ),
+                    { type: 'text' as const, text: req.prompt },
+                  ]
+                : req.prompt,
+            },
+          ],
           ...(req.schema
             ? { output_config: { format: { type: 'json_schema' as const, schema: req.schema } } }
             : {}),
@@ -207,7 +244,29 @@ function openAiStyleLlm(cfg: ProviderConfig): Llm {
           max_completion_tokens: req.maxTokens ?? cfg.maxTokens ?? 16000,
           messages: [
             { role: 'system', content: req.system },
-            { role: 'user', content: req.prompt },
+            {
+              role: 'user',
+              content: req.files?.length
+                ? [
+                    ...req.files.map((f) =>
+                      // Gemini reads a PDF from a data URL like an image; OpenAI takes it as a file.
+                      f.mime === 'application/pdf' && cfg.kind !== 'gemini'
+                        ? {
+                            type: 'file',
+                            file: {
+                              filename: f.name ?? 'document.pdf',
+                              file_data: `data:application/pdf;base64,${f.data}`,
+                            },
+                          }
+                        : {
+                            type: 'image_url',
+                            image_url: { url: `data:${f.mime};base64,${f.data}` },
+                          },
+                    ),
+                    { type: 'text', text: req.prompt },
+                  ]
+                : req.prompt,
+            },
           ],
           ...(req.schema
             ? {

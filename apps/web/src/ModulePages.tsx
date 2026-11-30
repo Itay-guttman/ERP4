@@ -4,6 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { command, read } from './finance.ts';
 import { Tabs, button, input } from './ui.tsx';
 import { Screen, fromEntity, useSources } from './Screen.tsx';
+import { SpendTop } from './SpendCapture.tsx';
+
+/** The Spend apps show their stage counts (and AP and Expense a drop zone) above the tables. */
+const SPEND = ['proc', 'apinv', 'exp', 'spend'];
 
 /**
  * Module pages generated from the server's module description (GET /v1/ui/modules): one tab per
@@ -30,6 +34,17 @@ export interface FieldDef {
   options?: { value: string; label: Localized }[];
   ref?: string;
   list?: boolean;
+  readonly?: boolean;
+}
+export interface RecordAction {
+  key: string;
+  label: Localized;
+  command: string;
+  from: Record<string, string>;
+  date?: string;
+  rate?: string;
+  when?: { field: string; in: string[] };
+  fixed?: Record<string, unknown>;
 }
 export interface EntityDef {
   name: string;
@@ -37,6 +52,10 @@ export interface EntityDef {
   plural: Localized;
   fields: FieldDef[];
   display: string;
+  /** Written only by the module's commands (an approvals log, the file archive). */
+  readonly?: boolean;
+  recordActions?: RecordAction[];
+  defaultFields?: string[];
 }
 interface ActionDef {
   command: string;
@@ -310,6 +329,7 @@ export function ModulePage({ moduleKey }: { moduleKey: string }) {
     <div className="mx-auto max-w-7xl px-8 py-7">
       <h1 className="text-lg font-semibold tracking-tight">{loc(m.label, i18n.language)}</h1>
       <p className="mb-5 text-[13px] text-muted">{loc(m.summary, i18n.language)}</p>
+      {SPEND.includes(m.key) && <SpendTop moduleKey={m.key} />}
       <Tabs value={active} onChange={setTab} items={tabs} />
       {entity && <Screen key={entity.name} s={fromEntity(entity)} ui={ui.data} sources={sources} />}
       {active === '__actions' && (

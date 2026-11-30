@@ -86,6 +86,9 @@ importers:
       '@erp4/sales':
         specifier: workspace:*
         version: link:../../modules/sales
+      '@erp4/spend':
+        specifier: workspace:*
+        version: link:../../modules/spend
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -256,6 +259,9 @@ importers:
       '@erp4/purchasing':
         specifier: workspace:*
         version: link:../purchasing
+      '@erp4/spend':
+        specifier: workspace:*
+        version: link:../spend
       decimal.js:
         specifier: ^10.6.0
         version: 10.6.0
@@ -455,6 +461,34 @@ importers:
       '@erp4/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+
+  modules/spend:
+    dependencies:
+      '@erp4/ap':
+        specifier: workspace:*
+        version: link:../ap
+      '@erp4/entities':
+        specifier: workspace:*
+        version: link:../../packages/entities
+      '@erp4/ledger':
+        specifier: workspace:*
+        version: link:../../packages/ledger
+      '@erp4/purchasing':
+        specifier: workspace:*
+        version: link:../purchasing
+      decimal.js:
+        specifier: ^10.6.0
+        version: 10.6.0
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
