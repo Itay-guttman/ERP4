@@ -150,12 +150,21 @@ function DocPanel({ d, batch }: { d: DocType; batch: boolean }) {
     .slice(0, 100);
   const label = (r: Row) => String(r[s?.display ?? 'doc_no'] ?? r['doc_no'] ?? r['code'] ?? '');
   const party = (r: Row) =>
-    String(r['customer_name'] ?? r['vendor_name'] ?? r['name_he'] ?? r['name'] ?? r['memo'] ?? '');
+    String(
+      r['customer_name'] ??
+        r['vendor_name'] ??
+        (i18n.language === 'he' ? undefined : r['name_en'] || undefined) ??
+        r['name_he'] ??
+        r['name'] ??
+        r['memo'] ??
+        '',
+    );
   const produce = async () => {
     setErr('');
     const who = await loadIdentity();
     const qs = new URLSearchParams({ companyId: who.companyId, from, to });
     if (d.variant) qs.set('variant', d.variant);
+    qs.set('lang', i18n.language === 'he' ? 'he' : 'en');
     const e = await openHtml(`/v1/print/${d.form}?${qs.toString()}`);
     if (e) setErr(e === 'no_documents' ? t('doc.none') : e);
   };
@@ -266,7 +275,7 @@ const SWATCHES = [
 ];
 
 function LookEditor() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const prof = useQuery({
     queryKey: ['doc-profile'],
@@ -294,14 +303,15 @@ function LookEditor() {
   }, [prof.data, p]);
   const loadPreview = async () => {
     const who = await loadIdentity();
-    const r = await fetch(`/v1/documents/sample?companyId=${who.companyId}`, {
+    const lang = i18n.language === 'he' ? 'he' : 'en';
+    const r = await fetch(`/v1/documents/sample?companyId=${who.companyId}&lang=${lang}`, {
       headers: { 'x-erp4-user': who.userId, 'x-erp4-companies': who.companyIds.join(',') },
     });
     if (r.ok) setHtml(await r.text());
   };
   useEffect(() => {
     void loadPreview();
-  }, []);
+  }, [i18n.language]);
   // The preview hides the print bar and shows the page at a scale that fits.
   const srcDoc = useMemo(
     () =>

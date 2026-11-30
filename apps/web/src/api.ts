@@ -1,9 +1,12 @@
 /** Thin client for the ERP4 REST API. Identity comes from the login session (auth.ts). */
+import i18n, { applyLocale, savedLocale } from './i18n.ts';
 
 export interface Identity {
   userId: string;
   companyIds: string[];
   companyId: string;
+  /** The person's saved language (null in dev identity). */
+  locale?: 'he' | 'en' | null;
 }
 
 export interface FieldMeta {
@@ -84,6 +87,13 @@ export async function loadIdentity(): Promise<Identity> {
   if (r.status === 401) throw new Error('login');
   if (!r.ok) throw new Error('no-identity');
   identity = (await r.json()) as Identity;
+  // One language for the person: a choice made in this browser is saved as theirs; with none here,
+  // the app shows the language saved for them.
+  const saved = savedLocale();
+  if (identity.locale) {
+    if (saved === null && identity.locale !== i18n.language) applyLocale(identity.locale, false);
+    else if (saved !== null && saved !== identity.locale) applyLocale(saved, true);
+  }
   // The company picked in the switcher, while the person still belongs to it.
   try {
     const chosen = localStorage.getItem('erp4.company');
@@ -96,13 +106,19 @@ export async function loadIdentity(): Promise<Identity> {
 
 /** Opens another company (the switcher); the page reloads so every screen reads it fresh. */
 export function switchCompany(id: string): void {
-  try {
-    localStorage.setItem('erp4.company', id);
-  } catch {
-    // Storage blocked: only this page view switches.
-  }
+  rememberCompany(id); // when the browser blocks storage, only this page view switches
   if (identity) identity.companyId = id;
   window.location.reload();
+}
+
+/** Keeps the chosen company for the next page load; false when the browser blocks storage. */
+export function rememberCompany(id: string): boolean {
+  try {
+    localStorage.setItem('erp4.company', id);
+    return localStorage.getItem('erp4.company') === id;
+  } catch {
+    return false;
+  }
 }
 
 /** After login or logout: ask again. */

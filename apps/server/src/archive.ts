@@ -16,32 +16,36 @@ const amount = z
 const day = z.iso.date().nullish();
 const short = (n: number) => z.string().trim().max(n).nullish();
 
-/** Sales and receipt document types of the unified file (מבנה אחיד 1.31), by code. */
-export const DOC_TYPES: Record<string, string> = {
-  '100': 'הזמנה',
-  '200': 'תעודת משלוח',
-  '210': 'תעודת החזרה',
-  '300': 'חשבונית / חשבונית עסקה',
-  '305': 'חשבונית מס',
-  '310': 'חשבונית ריכוז',
-  '320': 'חשבונית מס קבלה',
-  '330': 'חשבונית מס זיכוי',
-  '340': 'חשבונית שריון',
-  '345': 'חשבונית סוכן',
-  '400': 'קבלה',
-  '405': 'קבלה על תרומות',
-  '410': 'יציאה מקופה',
-  '420': 'הפקדה בבנק',
-  '500': 'הזמנת רכש',
-  '600': 'יבוא',
-  '700': 'יצוא',
-  '710': 'יצוא (חשבונית)',
-  '800': 'כניסה למלאי',
-  '810': 'יציאה מהמלאי',
-  '820': 'העברה בין מחסנים',
-  '830': 'עדכון ספירה',
-  '840': 'יציאה מייצור',
-  '900': 'מסמך אחר',
+/**
+ * Sales and receipt document types of the unified file (מבנה אחיד 1.31), by code, in Hebrew and
+ * English. The archive stores the Hebrew name (as before); screens show the name by the app's
+ * language from the form's options (forms.ts, arch.document).
+ */
+export const DOC_TYPES: Record<string, { he: string; en: string }> = {
+  '100': { he: 'הזמנה', en: 'Order' },
+  '200': { he: 'תעודת משלוח', en: 'Delivery note' },
+  '210': { he: 'תעודת החזרה', en: 'Return note' },
+  '300': { he: 'חשבונית / חשבונית עסקה', en: 'Invoice / pro-forma invoice' },
+  '305': { he: 'חשבונית מס', en: 'Tax invoice' },
+  '310': { he: 'חשבונית ריכוז', en: 'Summary invoice' },
+  '320': { he: 'חשבונית מס קבלה', en: 'Tax invoice / receipt' },
+  '330': { he: 'חשבונית מס זיכוי', en: 'Tax credit invoice' },
+  '340': { he: 'חשבונית שריון', en: 'Reservation invoice' },
+  '345': { he: 'חשבונית סוכן', en: 'Agent invoice' },
+  '400': { he: 'קבלה', en: 'Receipt' },
+  '405': { he: 'קבלה על תרומות', en: 'Donation receipt' },
+  '410': { he: 'יציאה מקופה', en: 'Cash withdrawal' },
+  '420': { he: 'הפקדה בבנק', en: 'Bank deposit' },
+  '500': { he: 'הזמנת רכש', en: 'Purchase order' },
+  '600': { he: 'יבוא', en: 'Import' },
+  '700': { he: 'יצוא', en: 'Export' },
+  '710': { he: 'יצוא (חשבונית)', en: 'Export (invoice)' },
+  '800': { he: 'כניסה למלאי', en: 'Stock receipt' },
+  '810': { he: 'יציאה מהמלאי', en: 'Stock issue' },
+  '820': { he: 'העברה בין מחסנים', en: 'Warehouse transfer' },
+  '830': { he: 'עדכון ספירה', en: 'Stock count update' },
+  '840': { he: 'יציאה מייצור', en: 'Production output' },
+  '900': { he: 'מסמך אחר', en: 'Other document' },
 };
 
 const documentInput = z.object({
@@ -167,7 +171,7 @@ export function registerArchive(deps: Deps): void {
               x.companyId,
               x.source,
               d.type,
-              DOC_TYPES[d.type] ?? null,
+              (Object.hasOwn(DOC_TYPES, d.type) ? DOC_TYPES[d.type]?.he : null) ?? null,
               d.number,
               d.date ?? null,
               d.partyKey ?? null,

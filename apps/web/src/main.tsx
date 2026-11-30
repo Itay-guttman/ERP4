@@ -7,7 +7,8 @@ import { AuthGate } from './Login.tsx';
 import { applyLocale, initialLocale } from './i18n.ts';
 import './styles.css';
 
-applyLocale(initialLocale);
+// Saving it as the person's language happens once logged in (api.ts loadIdentity).
+applyLocale(initialLocale, false);
 
 // Where a visitor came from (UTM tags from a shared link, or the page that linked here): kept for
 // 30 days in a first-party cookie, so the installation admin sees it when the person signs up.

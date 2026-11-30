@@ -34,11 +34,11 @@ interface Dashboard {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-/** A starting dashboard, so the page is useful before anyone builds one. */
-const STARTER: Widget[] = [
+/** A starting dashboard, so the page is useful before anyone builds one. Titles in the UI language. */
+const starter = (t: (key: string) => string): Widget[] => [
   {
     id: 's1',
-    title: 'מכירות לפי חודש',
+    title: t('dash.starter.s1'),
     kind: 'line',
     source: 'ar.invoice',
     groupBy: 'issue_date',
@@ -50,7 +50,7 @@ const STARTER: Widget[] = [
   },
   {
     id: 's2',
-    title: 'מכירות לפי לקוח',
+    title: t('dash.starter.s2'),
     kind: 'bar',
     source: 'ar.invoice',
     groupBy: 'customer_id',
@@ -61,7 +61,7 @@ const STARTER: Widget[] = [
   },
   {
     id: 's3',
-    title: 'הזמנות לקוח לפי סטטוס',
+    title: t('dash.starter.s3'),
     kind: 'pie',
     source: 'sales.so',
     groupBy: 'status',
@@ -71,7 +71,7 @@ const STARTER: Widget[] = [
   },
   {
     id: 's4',
-    title: 'חובות לקוחות',
+    title: t('dash.starter.s4'),
     kind: 'kpi',
     source: 'ar.invoice',
     value: 'open',
@@ -81,7 +81,7 @@ const STARTER: Widget[] = [
   },
   {
     id: 's5',
-    title: 'שווי מלאי לפי מחסן',
+    title: t('dash.starter.s5'),
     kind: 'bar',
     source: 'inv.position',
     groupBy: 'warehouse_id',
@@ -548,7 +548,7 @@ export function DashboardsPage() {
   const [manual, setManual] = useState(false);
   useEffect(() => {
     if (current || !saved.data) return;
-    setCurrent(saved.data[0] ?? { id: '', name: t('dash.main'), widgets: STARTER });
+    setCurrent(saved.data[0] ?? { id: '', name: t('dash.main'), widgets: starter(t) });
   }, [saved.data, current, t]);
   if (!current) return <div className="px-8 py-7 text-[13px] text-muted">…</div>;
   const setWidgets = (widgets: Widget[]) => setCurrent({ ...current, widgets });

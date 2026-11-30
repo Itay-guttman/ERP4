@@ -144,6 +144,7 @@ export async function billContract(
   const range = `${he(periodStart)}–${he(periodEnd)}`;
   const inv: { description: string; quantity: string; unitPrice: string; taxCode: string }[] = [];
   const usageIds: string[] = [];
+  let companyHe: boolean | undefined;
   for (const l of lines) {
     if (closing && l.kind !== 'usage') continue;
     if (l.kind === 'fixed' && Number(l.unit_price) > 0)
@@ -175,12 +176,21 @@ export async function billContract(
         [l.id, closing ? dayAfter(k.end_date as string) : periodStart],
       );
       if (u.rows.length) {
+        // The invoice line in the company's language: Hebrew for an Israeli company (as in spend.setup).
+        companyHe ??=
+          (
+            await c.query<{ country: string }>('select country from core.company where id = $1', [
+              x.companyId,
+            ])
+          ).rows[0]?.country === 'IL';
         const used = u.rows.reduce((s, r) => s.plus(r.quantity), new Decimal(0));
         const over = Decimal.max(0, used.minus(l.included_units));
         usageIds.push(...u.rows.map((r) => r.id));
         if (over.gt(0) && Number(l.overage_price) > 0)
           inv.push({
-            description: `${l.description}: ${used.toFixed()} יחידות, ${new Decimal(l.included_units).toFixed()} כלולות`,
+            description: companyHe
+              ? `${l.description}: ${used.toFixed()} יחידות, ${new Decimal(l.included_units).toFixed()} כלולות`
+              : `${l.description}: ${used.toFixed()} units, ${new Decimal(l.included_units).toFixed()} included`,
             quantity: over.toFixed(),
             unitPrice: new Decimal(l.overage_price).toFixed(),
             taxCode: l.tax_code,
@@ -450,15 +460,23 @@ export function registerContracts(deps: Deps): void {
         await withSession(
           deps.runtime,
           { principalId: actor.userId, companyIds: [x.companyId] },
-          (c) =>
-            c.query('insert into core.notification (company_id, user_id, text) values ($1,$2,$3)', [
-              x.companyId,
-              actor.userId,
-              `חיוב חוזים: ${failed.length} חוזים לא חויבו (${(failed[0] as { error: string }).error})`.slice(
-                0,
-                1000,
-              ),
-            ]),
+          async (c) => {
+            // The notice in the person's own language (core.app_user.locale).
+            const locale = (
+              await c.query<{ locale: string }>('select locale from core.app_user where id = $1', [
+                actor.userId,
+              ])
+            ).rows[0]?.locale;
+            const why = (failed[0] as { error: string }).error;
+            const text =
+              locale === 'he'
+                ? `חיוב חוזים: ${failed.length} חוזים לא חויבו (${why})`
+                : `Contract billing: ${failed.length} contracts were not billed (${why})`;
+            await c.query(
+              'insert into core.notification (company_id, user_id, text) values ($1,$2,$3)',
+              [x.companyId, actor.userId, text.slice(0, 1000)],
+            );
+          },
         ).catch(() => undefined);
       return {
         replayed: false,

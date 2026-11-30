@@ -197,6 +197,53 @@ describe('open sign-up', () => {
     }
   });
 
+  it('gives a demo company in the other language once, and only to someone with a demo', async () => {
+    const as = <T>(user: string, sql: string, args: unknown[]) =>
+      withSession(
+        db.pool,
+        { principalId: user, companyIds: [stranger.company_id] },
+        async (c) => (await c.query<T & object>(sql, args)).rows[0],
+      );
+    type Made = { company_id: string; created: boolean };
+    const he = await as<Made>(stranger.user_id, 'select * from core.demo_for_lang($1,$2)', [
+      stranger.user_id,
+      'he',
+    ]);
+    expect(he?.created).toBe(true);
+    const co = (
+      await db.adminPool.query(
+        'select demo, country, functional_currency from core.company where id = $1',
+        [he?.company_id],
+      )
+    ).rows[0];
+    expect(co).toEqual({ demo: 'he', country: 'IL', functional_currency: 'ILS' });
+    expect(await companiesOf(stranger.user_id)).toContain(he?.company_id);
+    // Again: the same company, nothing new. And English is the demo they already have.
+    expect(
+      await as<Made>(stranger.user_id, 'select * from core.demo_for_lang($1,$2)', [
+        stranger.user_id,
+        'he',
+      ]),
+    ).toEqual({ company_id: he?.company_id, created: false });
+    expect(
+      await as<Made>(stranger.user_id, 'select * from core.demo_for_lang($1,$2)', [
+        stranger.user_id,
+        'en',
+      ]),
+    ).toEqual({ company_id: stranger.company_id, created: false });
+    // Not for someone else, and not for a person without a demo company.
+    await expect(
+      as(stranger.user_id, 'select * from core.demo_for_lang($1,$2)', [seed.users.owner, 'he']),
+    ).rejects.toThrow(/only for yourself/);
+    await expect(
+      withSession(
+        db.pool,
+        { principalId: seed.users.owner, companyIds: [seed.companies.il] },
+        (c) => c.query('select * from core.demo_for_lang($1,$2)', [seed.users.owner, 'en']),
+      ),
+    ).rejects.toThrow(/no demo company/);
+  });
+
   it('lets a person create a company of their own, and only for themselves', async () => {
     const id = await withSession(
       db.pool,
@@ -209,7 +256,11 @@ describe('open sign-up', () => {
           )
         ).rows[0]?.id as string,
     );
-    expect((await companiesOf(stranger.user_id)).sort()).toEqual([stranger.company_id, id].sort());
+    // Their two demo companies (English and Hebrew, from the test above) and the new one.
+    expect(await companiesOf(stranger.user_id)).toHaveLength(3);
+    expect(await companiesOf(stranger.user_id)).toEqual(
+      expect.arrayContaining([stranger.company_id, id]),
+    );
     const co = (await db.adminPool.query('select demo from core.company where id = $1', [id]))
       .rows[0];
     expect(co).toEqual({ demo: null });

@@ -643,11 +643,18 @@ export function registerAuth(
   app.get('/v1/auth/me', async (req, reply) => {
     const s = await sessionActor(runtime, req);
     if (s && typeof s === 'object') {
+      // The person's saved language: the app shows it when the browser has no choice of its own.
+      const locale = (
+        await withSession(runtime, { principalId: s.userId, companyIds: s.companyIds }, (c) =>
+          c.query<{ locale: string }>('select locale from core.app_user where id = $1', [s.userId]),
+        )
+      ).rows[0]?.locale;
       // Companies come ordered by code: the first opens.
       return {
         userId: s.userId,
         companyIds: s.companyIds,
         companyId: s.companyIds[0] ?? null,
+        locale: locale === 'he' || locale === 'en' ? locale : null,
         session: true,
       };
     }
@@ -843,19 +850,32 @@ export function registerAuth(
       ).rows[0]?.email;
       if (to) {
         const link = `${publicUrl()}/?set_password=${token}`;
+        // An English-speaking person gets the mail in English only; Hebrew keeps both languages.
+        const en =
+          (
+            await asApp(runtime, (c) =>
+              c.query<{ locale: string }>(
+                'select locale from core.app_user where lower(email) = lower($1) limit 1',
+                [to],
+              ),
+            )
+          ).rows[0]?.locale === 'en';
+        const english = `<div dir="ltr" style="font-family:system-ui;font-size:${en ? 15 : 13}px${en ? '' : ';color:#666'}">
+<p>Someone asked to reset your ERP4 password. <a href="${link}">Choose a new password</a> (valid for 2 hours, once). If it wasn't you, ignore this e-mail.</p></div>`;
         await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { authorization: `Bearer ${mailKey}`, 'content-type': 'application/json' },
           body: JSON.stringify({
             from: process.env['ERP4_MAIL_FROM'] ?? 'ERP4 <onboarding@resend.dev>',
             to: [to],
-            subject: 'ERP4: איפוס סיסמה / Reset your password',
-            html: `<div dir="rtl" style="font-family:system-ui;font-size:15px">
+            subject: en ? 'ERP4: Reset your password' : 'ERP4: איפוס סיסמה / Reset your password',
+            html: en
+              ? english
+              : `<div dir="rtl" style="font-family:system-ui;font-size:15px">
 <p>קיבלנו בקשה לאיפוס הסיסמה שלך ב-ERP4.</p>
 <p><a href="${link}">לבחירת סיסמה חדשה</a> (הקישור תקף לשעתיים, לשימוש אחד).</p>
 <p>אם לא ביקשת, אפשר להתעלם מהמייל.</p></div>
-<div dir="ltr" style="font-family:system-ui;font-size:13px;color:#666">
-<p>Someone asked to reset your ERP4 password. <a href="${link}">Choose a new password</a> (valid for 2 hours, once). If it wasn't you, ignore this e-mail.</p></div>`,
+${english}`,
           }),
         }).catch(() => undefined);
       }
@@ -916,6 +936,19 @@ export function registerAuth(
       return reply.code(403).send({ error: 'forbidden', message: m });
     throw err;
   };
+
+  // The language the person works in (the app saves it on every switch): e-mails and pages the
+  // server writes to them follow it.
+  app.post('/v1/auth/me/locale', async (req, reply) => {
+    const a = await person(req, reply);
+    if (!a) return reply;
+    const x = z.object({ locale: z.enum(['he', 'en']) }).safeParse(req.body);
+    if (!x.success) return reply.code(400).send({ error: 'bad_request' });
+    await withSession(runtime, { principalId: a.userId, companyIds: a.companyIds }, (c) =>
+      c.query('select core.user_set_locale($1,$2)', [a.userId, x.data.locale]),
+    );
+    return { locale: x.data.locale };
+  });
 
   app.get('/v1/auth/people', async (req, reply) => {
     const a = await person(req, reply);

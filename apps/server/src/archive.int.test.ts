@@ -100,6 +100,8 @@ describe('the archive of the previous system', () => {
     expect(rows[0]).toMatchObject({
       number: 'IN25000001',
       doc_type_name: 'חשבונית מס',
+      // The screen names the type by code in the app's language (forms.ts options).
+      doc_type: '305',
       total: '1190.00',
       vat_id: '012345678',
     });

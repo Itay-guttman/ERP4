@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronsUpDown, FlaskConical, Loader2, Plus } from 'lucide-react';
-import { loadIdentity, switchCompany } from './api.ts';
+import { loadIdentity, rememberCompany, switchCompany } from './api.ts';
 import { read } from './finance.ts';
 
 /**
@@ -41,12 +41,47 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const tried = useRef<string | null>(null);
   const name = (c: Company) => (i18n.language === 'he' ? c.name_he : c.name_en);
-  const list = q.data?.list ?? [];
-  const current = list.find((c) => c.id === q.data?.current);
+  const lang = i18n.language === 'he' ? 'he' : 'en';
+  const all = q.data?.list ?? [];
+  const current = all.find((c) => c.id === q.data?.current);
+  // A demo company's sample data is in one language: the list shows the demo of the screen's.
+  const list = all.filter((c) => !c.demo || c.demo === lang || c.id === current?.id);
+  const moving = useRef<string | null>(null);
+
+  // The demo company in the other language than the screen: move to the person's demo company in
+  // this language (made the first time). The page reloads into it and its data loads there.
+  useEffect(() => {
+    if (!current?.demo || current.demo === lang || moving.current === lang) return;
+    moving.current = lang;
+    setLoading(true);
+    void (async () => {
+      try {
+        const r = await fetch('/v1/demo/language', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-erp4-user': (await loadIdentity()).userId,
+            'x-erp4-companies': (await loadIdentity()).companyIds.join(','),
+          },
+          body: JSON.stringify({ lang }),
+        });
+        const b = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
+        if (!r.ok || !b.id) throw new Error(b.message ?? '');
+        // Reload only when the browser keeps the choice; otherwise the reload would open the
+        // same company again, and again.
+        if (!rememberCompany(b.id)) throw new Error('');
+        switchCompany(b.id);
+      } catch (e) {
+        setErr((e as Error).message || t('demo.failed'));
+        setLoading(false);
+      }
+    })();
+  }, [current, lang, t]);
 
   // First visit to the demo company: load its sample data, then refresh every screen.
   useEffect(() => {
     if (!current?.demo || current.demo_loaded || tried.current === current.id) return;
+    if (current.demo !== lang) return; // moving to the demo in the screen's language instead
     tried.current = current.id;
     setLoading(true);
     void (async () => {
@@ -71,7 +106,7 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
         setLoading(false);
       }
     })();
-  }, [current, qc, t]);
+  }, [current, lang, qc, t]);
 
   useEffect(() => {
     if (!open) return;

@@ -12,6 +12,7 @@ import { receiveGoods } from '@erp4/purchasing';
 import { setBom } from '@erp4/inventory';
 import { defineCommand, defineQuery, type Deps } from './api-surface.ts';
 import { printVariants } from './documents.ts';
+import { DOC_TYPES } from './archive.ts';
 
 /**
  * Document forms (Priority's form tree for the core documents). Each form is a read-only list of
@@ -243,7 +244,13 @@ const LEDGER_FORMS: FormDef[] = [
     plural: l('ארכיון מסמכים', 'Document archive'),
     display: 'number',
     fields: [
-      text('doc_type_name', 'סוג מסמך', 'Type', { readonly: true }),
+      // The type by its unified-file code, named in the app's language (unknown codes show as is).
+      status(
+        'doc_type',
+        'סוג מסמך',
+        'Type',
+        Object.entries(DOC_TYPES).map(([k, v]) => [k, v.he, v.en]),
+      ),
       text('number', 'מספר', 'Number', { readonly: true }),
       date('doc_date', 'תאריך', 'Date', { readonly: true }),
       ref('customer_id', 'ar.customer', 'לקוח', 'Customer', { readonly: true }),
@@ -256,7 +263,7 @@ const LEDGER_FORMS: FormDef[] = [
       money('total', 'סה"כ', 'Total', { readonly: true }),
       text('source', 'מערכת', 'System', { readonly: true, list: false }),
     ],
-    sql: `select d.id, d.company_id, coalesce(d.doc_type_name, d.doc_type) as doc_type_name, d.number,
+    sql: `select d.id, d.company_id, d.doc_type, coalesce(d.doc_type_name, d.doc_type) as doc_type_name, d.number,
                  to_char(d.doc_date, 'YYYY-MM-DD') as doc_date, d.customer_id, d.vendor_id, d.party_name, d.vat_id,
                  d.currency, d.amount_before_vat::numeric(20,2)::text as amount_before_vat,
                  d.vat::numeric(20,2)::text as vat, d.total::numeric(20,2)::text as total, d.source

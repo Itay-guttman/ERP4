@@ -127,6 +127,26 @@ describe('password login and sessions', () => {
       headers: { cookie },
     });
     expect(read.statusCode).toBe(200);
+    // The person's language follows the app; only he or en.
+    const loc = (locale: string) =>
+      prod.inject({
+        method: 'POST',
+        url: '/v1/auth/me/locale',
+        headers: { cookie, 'x-erp4-csrf': '1' },
+        payload: { locale },
+      });
+    expect((await loc('en')).statusCode).toBe(200);
+    const saved = async () =>
+      (
+        await db.adminPool.query<{ locale: string }>(
+          'select locale from core.app_user where id = $1',
+          [seed.users.owner],
+        )
+      ).rows[0]?.locale;
+    expect(await saved()).toBe('en');
+    expect((await loc('fr')).statusCode).toBe(400);
+    expect((await loc('he')).statusCode).toBe(200);
+    expect(await saved()).toBe('he');
     // Writing with the cookie alone (a cross-site form) is refused.
     const payload = { companyId: il, view: 'ar.customer', widths: { name_he: 200 } };
     const noCsrf = await prod.inject({

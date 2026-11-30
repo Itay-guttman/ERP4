@@ -121,13 +121,46 @@ describe('OAuth 2.1 for MCP', () => {
       headers: { cookie },
     });
     expect(evil.statusCode).toBe(400);
+    // The error page speaks the browser's language: English unless it asks for Hebrew.
+    expect(evil.body).toContain('lang="en" dir="ltr"');
+    expect(evil.body).not.toMatch(/[\u0590-\u05FF]/);
+    const evilHe = await app.inject({
+      method: 'GET',
+      url: `/v1/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: 'https://evil.example/cb' })}`,
+      headers: { cookie, 'accept-language': 'he-IL,he;q=0.9,en;q=0.8' },
+    });
+    expect(evilHe.body).toContain('lang="he" dir="rtl"');
+    expect(evilHe.body).toContain('האפליקציה לא מוכרת');
+    // The consent page is entirely English, left to right, for an English-speaking person...
+    await db.adminPool.query("update core.app_user set locale = 'en' where id = $1", [
+      seed.users.owner,
+    ]);
+    try {
+      const en = await app.inject({
+        method: 'GET',
+        url: `/v1/oauth/authorize?${q}`,
+        headers: { cookie, 'accept-language': 'he-IL' },
+      });
+      expect(en.statusCode).toBe(200);
+      expect(en.body).toContain('lang="en" dir="ltr"');
+      expect(en.body).toContain('Connect Claude to ERP4?');
+      expect(en.body).toContain('Read only');
+      expect(en.body).not.toMatch(/[\u0590-\u05FF]/);
+    } finally {
+      await db.adminPool.query("update core.app_user set locale = 'he' where id = $1", [
+        seed.users.owner,
+      ]);
+    }
+    // ...and follows the person's language, not the browser's (the owner's is Hebrew).
     const page = await app.inject({
       method: 'GET',
       url: `/v1/oauth/authorize?${q}`,
-      headers: { cookie },
+      headers: { cookie, 'accept-language': 'en-US' },
     });
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('Claude');
+    expect(page.body).toContain('lang="he" dir="rtl"');
+    expect(page.body).toContain('לחבר את Claude ל-ERP4?');
     const consent = /name="consent" value="([^"]+)"/.exec(page.body)?.[1] as string;
     const form = new URLSearchParams({
       consent,

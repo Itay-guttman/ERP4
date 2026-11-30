@@ -127,20 +127,36 @@ const apiOriginOk = (origin: string) =>
   origin.startsWith('https:') ||
   /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(publicBase());
 
+/** The page language: Hebrew only for a person or browser that asks for it, else English. */
+export const pageLang = (
+  locale: string | null | undefined,
+  acceptLanguage: string | undefined,
+): 'he' | 'en' => {
+  if (locale === 'he' || locale === 'en') return locale;
+  const first = (acceptLanguage ?? '').split(',')[0]?.trim().toLowerCase() ?? '';
+  return first === 'he' || first.startsWith('he-') || first === 'iw' || first.startsWith('iw-')
+    ? 'he'
+    : 'en';
+};
+
 function consentPage(x: {
+  lang: 'he' | 'en';
   client: string;
   host: string;
   verified: boolean;
   /** Asking for the REST API: the installed app it matched, or none (refused on approval). */
   api?: { app: string | null };
-  companies: { id: string; code: string; name_he: string }[];
+  companies: { id: string; code: string; name_he: string; name_en: string | null }[];
   form: Record<string, string>;
 }): string {
+  const en = x.lang === 'en';
+  const L = (he: string, e: string) => (en ? e : he);
   const hidden = Object.entries(x.form)
     .map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`)
     .join('');
-  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>חיבור ${esc(x.client)} ל-ERP4</title>
+  const client = esc(x.client);
+  return `<!doctype html><html lang="${en ? 'en' : 'he'}" dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${L(`חיבור ${client} ל-ERP4`, `Connect ${client} to ERP4`)}</title>
 <style>
 :root{color-scheme:light dark;--bg:#0b0b0c;--panel:#141416;--line:#2a2a2e;--fg:#f4f4f5;--mut:#a1a1aa;--a:#8b5cf6}
 @media (prefers-color-scheme:light){:root{--bg:#f6f6f7;--panel:#fff;--line:#e4e4e7;--fg:#18181b;--mut:#71717a}}
@@ -156,34 +172,34 @@ label{display:flex;gap:8px;align-items:flex-start;padding:5px 0}.row{display:fle
 button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 button.go{background:var(--a);border-color:var(--a);color:#fff}
 </style></head><body><form class="card" method="post" action="/v1/oauth/authorize">
-<h1>לחבר את ${esc(x.client)} ל-ERP4?</h1>
-<div class="host"><span class="mut">האישור יישלח אל</span> <b dir="ltr">${esc(x.host)}</b> ${x.verified ? '<span class="ok">מוכר</span>' : '<span class="warn">לא מוכר</span>'}</div>
-${x.api ? (x.api.app ? `<div class="mut">אפליקציה שמותקנת בחברה: <b>${esc(x.api.app)}</b>. היא מבקשת גישה ל-API של ERP4.</div>` : '<div class="alert">האפליקציה מבקשת גישה ל-API, אבל היא לא מותקנת בחברות שלך בכתובת הזו. בעלים מתקינים אותה ב-ERP4 (אפליקציות) קודם, אחרת הגישה תיחסם.</div>') : ''}
-${x.verified ? '' : '<div class="alert">האפליקציה הזו לא מזוהה. אשרו רק אם אתם יודעים שהכתובת למעלה שייכת לכלי שאתם מחברים. השם שמופיע בכותרת נבחר על ידי מי שרשם אותה.</div>'}
-<div class="mut">האפליקציה תפעל בשמך, רק בחברות שתבחר, ותירשם ביומן הביקורת.</div>
-<fieldset><legend>חברות</legend>${x.companies.map((c, i) => `<label><input type="checkbox" name="company" value="${esc(c.id)}"${i === 0 ? ' checked' : ''}> ${esc(c.name_he)} <span class="mut" dir="ltr">${esc(c.code)}</span></label>`).join('')}</fieldset>
-<fieldset><legend>הרשאה</legend>
-<label><input type="radio" name="access" value="read" checked> קריאה בלבד</label>
-<label><input type="radio" name="access" value="approval"> קריאה וכתיבה, כל שינוי מחכה לאישור שלך</label>
-<label><input type="radio" name="access" value="direct"> קריאה וכתיבה ישירה</label>
+<h1>${L(`לחבר את ${client} ל-ERP4?`, `Connect ${client} to ERP4?`)}</h1>
+<div class="host"><span class="mut">${L('האישור יישלח אל', 'The approval will be sent to')}</span> <b dir="ltr">${esc(x.host)}</b> ${x.verified ? `<span class="ok">${L('מוכר', 'Recognized')}</span>` : `<span class="warn">${L('לא מוכר', 'Not recognized')}</span>`}</div>
+${x.api ? (x.api.app ? `<div class="mut">${L('אפליקציה שמותקנת בחברה:', 'An app installed in the company:')} <b>${esc(x.api.app)}</b>. ${L('היא מבקשת גישה ל-API של ERP4.', 'It asks for access to the ERP4 API.')}</div>` : `<div class="alert">${L('האפליקציה מבקשת גישה ל-API, אבל היא לא מותקנת בחברות שלך בכתובת הזו. בעלים מתקינים אותה ב-ERP4 (אפליקציות) קודם, אחרת הגישה תיחסם.', 'The app asks for access to the API, but it is not installed at this address in your companies. An owner installs it in ERP4 (Apps) first; otherwise access will be blocked.')}</div>`) : ''}
+${x.verified ? '' : `<div class="alert">${L('האפליקציה הזו לא מזוהה. אשרו רק אם אתם יודעים שהכתובת למעלה שייכת לכלי שאתם מחברים. השם שמופיע בכותרת נבחר על ידי מי שרשם אותה.', 'This app is not recognized. Approve only if you know the address above belongs to the tool you are connecting. The name in the title was chosen by whoever registered it.')}</div>`}
+<div class="mut">${L('האפליקציה תפעל בשמך, רק בחברות שתבחר, ותירשם ביומן הביקורת.', 'The app will act on your behalf, only in the companies you choose, and will be recorded in the audit log.')}</div>
+<fieldset><legend>${L('חברות', 'Companies')}</legend>${x.companies.map((c, i) => `<label><input type="checkbox" name="company" value="${esc(c.id)}"${i === 0 ? ' checked' : ''}> ${esc(en ? c.name_en || c.name_he : c.name_he)} <span class="mut" dir="ltr">${esc(c.code)}</span></label>`).join('')}</fieldset>
+<fieldset><legend>${L('הרשאה', 'Access')}</legend>
+<label><input type="radio" name="access" value="read" checked> ${L('קריאה בלבד', 'Read only')}</label>
+<label><input type="radio" name="access" value="approval"> ${L('קריאה וכתיבה, כל שינוי מחכה לאישור שלך', 'Read and write, every change waits for your approval')}</label>
+<label><input type="radio" name="access" value="direct"> ${L('קריאה וכתיבה ישירה', 'Read and write directly')}</label>
 </fieldset>${hidden}
-<div class="row"><button class="go" name="decision" value="allow">אישור</button><button name="decision" value="deny">ביטול</button></div>
-<p class="mut">אפשר לבטל את החיבור בכל רגע ב-ERP4: הגדרות ← מפתחים.</p>
+<div class="row"><button class="go" name="decision" value="allow">${L('אישור', 'Allow')}</button><button name="decision" value="deny">${L('ביטול', 'Cancel')}</button></div>
+<p class="mut">${L('אפשר לבטל את החיבור בכל רגע ב-ERP4: הגדרות ← מפתחים.', 'You can disconnect at any time in ERP4: Settings → Developers.')}</p>
 </form></body></html>`;
 }
 
 /** A plain page for errors that must not redirect anywhere (unknown app or redirect). */
-const errorPage = (reply: FastifyReply, code: number, he: string, en: string) =>
+const errorPage = (reply: FastifyReply, lang: 'he' | 'en', code: number, he: string, en: string) =>
   reply
     .code(code)
     .header('cache-control', 'no-store')
     .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'")
     .type('text/html; charset=utf-8')
     .send(
-      `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ERP4</title>` +
+      `<!doctype html><html lang="${lang}" dir="${lang === 'he' ? 'rtl' : 'ltr'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ERP4</title>` +
         `<body style="font:15px system-ui;max-width:440px;margin:15vh auto;padding:0 16px;color:#222">` +
-        `<h1 style="font-size:18px">${he}</h1><p>${en}.</p>` +
-        `<p style="color:#666">חזרו לאפליקציה והתחילו את החיבור מחדש. / Go back to the app and connect again.</p></body></html>`,
+        `<h1 style="font-size:18px">${lang === 'he' ? he : en}</h1>` +
+        `<p style="color:#666">${lang === 'he' ? 'חזרו לאפליקציה והתחילו את החיבור מחדש.' : 'Go back to the app and connect again.'}</p></body></html>`,
     );
 
 /** The consent token's stored hash, bound to the request it was shown for. */
@@ -335,7 +351,13 @@ export function registerOAuth(deps: Deps): void {
     const client = raw.client_id ? await loadClient(raw.client_id) : undefined;
     // Without a known client and an exact registered redirect, nothing is redirected anywhere.
     if (!client || !raw.redirect_uri || !client.redirect_uris.includes(raw.redirect_uri))
-      return errorPage(reply, 400, 'האפליקציה לא מוכרת', 'Unknown app or redirect address');
+      return errorPage(
+        reply,
+        pageLang(null, req.headers['accept-language']),
+        400,
+        'האפליקציה לא מוכרת',
+        'Unknown app or redirect address',
+      );
     const back = (params: Record<string, string>) => {
       const u = new URL(raw.redirect_uri as string);
       for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
@@ -356,14 +378,24 @@ export function registerOAuth(deps: Deps): void {
       const self = `/v1/oauth/authorize?${new URLSearchParams(raw).toString()}`;
       return reply.redirect(`/?login_return=${encodeURIComponent(self)}`);
     }
-    const companies = await withSession(
+    const { companies, locale } = await withSession(
       runtime,
       { principalId: s.userId, companyIds: s.companyIds },
-      (c) =>
-        c.query<{ id: string; code: string; name_he: string }>(
-          'select id, code, name_he from core.company where id = any ($1::uuid[]) order by code',
-          [s.companyIds],
-        ),
+      async (c) => ({
+        companies: (
+          await c.query<{ id: string; code: string; name_he: string; name_en: string | null }>(
+            'select id, code, name_he, name_en from core.company where id = any ($1::uuid[]) order by code',
+            [s.companyIds],
+          )
+        ).rows,
+        // The person's language, else the browser's (pageLang).
+        locale: (
+          await c.query<{ locale: string | null }>(
+            'select locale from core.app_user where id = $1',
+            [s.userId],
+          )
+        ).rows[0]?.locale,
+      }),
     );
     const wantsApiPage = (p.data.resource ?? '').replace(/\/$/, '') === apiResource();
     const matched = wantsApiPage
@@ -392,11 +424,12 @@ export function registerOAuth(deps: Deps): void {
       .type('text/html; charset=utf-8')
       .send(
         consentPage({
+          lang: pageLang(locale, req.headers['accept-language']),
           client: client.name,
           host: hostOf(p.data.redirect_uri),
           verified: knownRedirect(p.data.redirect_uri) || matched.length > 0,
           ...(wantsApiPage ? { api: { app: matched[0]?.name ?? null } } : {}),
-          companies: companies.rows,
+          companies,
           form: {
             consent: form,
             client_id: p.data.client_id,
@@ -416,7 +449,13 @@ export function registerOAuth(deps: Deps): void {
     const client = await loadClient(one('client_id'));
     const redirect = one('redirect_uri');
     if (!client || !client.redirect_uris.includes(redirect))
-      return errorPage(reply, 400, 'האפליקציה לא מוכרת', 'Unknown app or redirect address');
+      return errorPage(
+        reply,
+        pageLang(null, req.headers['accept-language']),
+        400,
+        'האפליקציה לא מוכרת',
+        'Unknown app or redirect address',
+      );
     const back = (params: Record<string, string>) => {
       const u = new URL(redirect);
       for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);

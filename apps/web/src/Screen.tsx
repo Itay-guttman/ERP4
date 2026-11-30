@@ -1,6 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   Calendar,
@@ -386,7 +387,9 @@ export async function printDoc(form: string, id: string, variant = ''): Promise<
   const w = window.open('', '_blank');
   const who = await loadIdentity();
   const v = variant ? `&variant=${encodeURIComponent(variant)}` : '';
-  const r = await fetch(`/v1/print/${form}/${id}?companyId=${who.companyId}${v}`, {
+  // The document prints in the app's language.
+  const lang = i18n.language === 'he' ? 'he' : 'en';
+  const r = await fetch(`/v1/print/${form}/${id}?companyId=${who.companyId}${v}&lang=${lang}`, {
     headers: { 'x-erp4-user': who.userId, 'x-erp4-companies': who.companyIds.join(',') },
   });
   const html = await r.text();

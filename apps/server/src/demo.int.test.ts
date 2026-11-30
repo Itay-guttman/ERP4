@@ -80,6 +80,32 @@ describe('demo company', () => {
     expect(r.json()).toMatchObject({ loaded: true, created: { customers: 5, salesOrders: 5 } });
     const customers = await get<{ name_en: string }[]>(demo.en, '/v1/ar/customers');
     expect(customers.map((x) => x.name_en)).toContain('Brooklyn Coffee Roasters');
+    // No Hebrew anywhere in the English demo's data: every text column of every company table.
+    const cols = (
+      await db.adminPool.query<{ s: string; t: string; c: string }>(
+        `select k.table_schema as s, k.table_name as t, k.column_name as c
+           from information_schema.columns k
+           join information_schema.columns co on co.table_schema = k.table_schema
+            and co.table_name = k.table_name and co.column_name = 'company_id'
+           join information_schema.tables tb on tb.table_schema = k.table_schema
+            and tb.table_name = k.table_name and tb.table_type = 'BASE TABLE'
+          where k.data_type in ('text', 'character varying', 'citext')
+            and k.table_schema not in ('pg_catalog', 'information_schema')`,
+      )
+    ).rows;
+    const hebrew: string[] = [];
+    for (const { s, t, c } of cols) {
+      const q = await db.adminPool.query<{ v: string }>(
+        `select "${c}"::text as v from "${s}"."${t}" where company_id = $1 and "${c}"::text ~ '[א-ת]' limit 1`,
+        [demo.en],
+      );
+      if (q.rows[0]) hebrew.push(`${s}.${t}.${c}: ${q.rows[0].v}`);
+    }
+    // Allowed: the chart of accounts is bilingual by design (the screens show the UI language),
+    // and the test's seeded owner has a Hebrew display name (spend approvals and notes carry it).
+    const allowed =
+      /^(ledger\.account\.name_he|spend\.approval\.decided_by|spend\.comment\.author): /;
+    expect(hebrew.filter((h) => !allowed.test(h))).toEqual([]);
     const people = await get<{ full_name: string }[]>(demo.en, '/v1/e/hr.employee');
     expect(people.map((p) => p.full_name)).toContain('Emily Johnson');
     // Invoices were issued and posted; no Israeli VAT on an American company.

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { setupAp } from '@erp4/ap';
 import { setupAr } from '@erp4/ar';
@@ -542,9 +543,18 @@ describe('service contracts and subscriptions', () => {
       asOf: '2026-02-01',
     })) as unknown as {
       total: string;
+      invoiceId: string;
     };
     // 500 + 12×50 + (1500 − 1000)×0.1 = 1,150, plus VAT = 1,357
     expect(Number(feb.total)).toBe(1357);
+    // The usage line is written in the company's language: Hebrew for an Israeli company.
+    const usageLine = await db.adminPool.query<{ description: string }>(
+      "select description from ar.invoice_line where invoice_id = $1 and description like 'API credits:%'",
+      [feb.invoiceId],
+    );
+    expect(usageLine.rows.map((r) => r.description)).toEqual([
+      'API credits: 1500 יחידות, 1000 כלולות',
+    ]);
     const runs = (
       await app.inject({
         method: 'GET',
@@ -739,6 +749,59 @@ describe('documents, columns and drafted automations', () => {
       printed++;
     }
     expect(printed).toBeGreaterThanOrEqual(6);
+    // In English every document is left to right and carries no Hebrew label: the only Hebrew
+    // left is data that is genuinely Hebrew (the address set above, Hebrew-only rows).
+    const src = readFileSync(new URL('./documents.ts', import.meta.url), 'utf8');
+    const heLabels = [...src.matchAll(/L\(\s*'([^']*[\u0590-\u05FF][^']*)'/g)]
+      .map((m) => m[1] as string)
+      .filter((t) => !t.includes('${'));
+    expect(heLabels.length).toBeGreaterThan(50);
+    let english = 0;
+    for (const d of DOCUMENTS) {
+      const first = (await get<{ id: string }[]>(`/v1/f/${d.form}`))[0];
+      if (!first) continue;
+      const r = await app.inject({
+        method: 'GET',
+        url: `/v1/print/${d.form}/${first.id}?companyId=${il}&lang=en${d.variant ? `&variant=${d.variant}` : ''}`,
+        headers: headers(),
+      });
+      expect(r.statusCode, `${d.form} ${d.variant}`).toBe(200);
+      expect(r.body).toContain('<html lang="en" dir="ltr">');
+      expect(r.body).toContain('Produced with ERP4');
+      // Everything the layout writes (headings, labels, marks, totals, notes, signatures,
+      // footer, button) is English...
+      const layout = [
+        ...r.body.matchAll(/<(?:th|dt|h3|button)[^>]*>([^<]*)</g),
+        ...r.body.matchAll(/<div class="(?:ty|k|mark|sample)">([^<]*)</g),
+        ...r.body.matchAll(/<div class="(?:g )?r"><span>([^<]*)</g),
+        ...r.body.matchAll(/<div class="(?:notes|sign)">(.*?)<\/div><\/div>/g),
+        ...r.body.matchAll(/<footer>.*?<\/span><span>([^<]*)</g),
+      ].map((m) => m[1] as string);
+      expect(layout.length, d.form).toBeGreaterThan(5);
+      expect(layout.join(' | '), `${d.form} ${d.variant}`).not.toMatch(/[\u0590-\u05FF]/);
+      // ...and no value cell is a Hebrew label (payment method, line kind, period, status...).
+      const cells = [...r.body.matchAll(/<(?:td|dd)[^>]*>([^<]*)</g)].map((m) => m[1] as string);
+      for (const c of cells) expect(heLabels, `${d.form}: ${c}`).not.toContain(c.trim());
+      english++;
+    }
+    expect(english).toBe(printed);
+    const sample = await app.inject({
+      method: 'GET',
+      url: `/v1/documents/sample?companyId=${il}&lang=en`,
+      headers: headers(),
+    });
+    expect(sample.statusCode).toBe(200);
+    expect(sample.body).toContain('<html lang="en" dir="ltr">');
+    // The sample is all English apart from the company's own (Hebrew) address and bank details.
+    expect(sample.body.replace('הברזל 30, תל אביב', '').replace('בנק 12', '')).not.toMatch(
+      /[\u0590-\u05FF]/,
+    );
+    const junk = await app.inject({
+      method: 'GET',
+      url: `/v1/documents/sample?companyId=${il}&lang=fr`,
+      headers: headers(),
+    });
+    expect(junk.statusCode).toBe(400);
     const inv = (await get<{ id: string }[]>('/v1/f/ar.invoice'))[0] as { id: string };
     const again = await app.inject({
       method: 'GET',
@@ -746,6 +809,12 @@ describe('documents, columns and drafted automations', () => {
       headers: headers(),
     });
     expect(again.body).toContain('העתק נאמן למקור');
+    const againEn = await app.inject({
+      method: 'GET',
+      url: `/v1/print/ar.invoice/${inv.id}?companyId=${il}&lang=en`,
+      headers: headers(),
+    });
+    expect(againEn.body).toContain('True copy of the original');
     const batch = await app.inject({
       method: 'GET',
       url: `/v1/print/ar.invoice?companyId=${il}&from=2000-01-01&to=2100-01-01`,
@@ -753,6 +822,15 @@ describe('documents, columns and drafted automations', () => {
     });
     expect(batch.statusCode).toBe(200);
     expect(batch.body.split('class="sheet"').length - 1).toBeGreaterThanOrEqual(1);
+    expect(batch.body).toContain('<html lang="he" dir="rtl">');
+    const batchEn = await app.inject({
+      method: 'GET',
+      url: `/v1/print/ar.invoice?companyId=${il}&from=2000-01-01&to=2100-01-01&lang=en`,
+      headers: headers(),
+    });
+    expect(batchEn.statusCode).toBe(200);
+    expect(batchEn.body).toContain('<html lang="en" dir="ltr">');
+    expect(batchEn.body).toContain('Tax invoice');
     // Another company's document is not found through this company.
     const other = await app.inject({
       method: 'GET',

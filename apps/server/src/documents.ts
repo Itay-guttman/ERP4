@@ -6,11 +6,12 @@ import { withSession } from '@erp4/kernel';
 import { defineCommand, defineQuery, inCompany, type Deps } from './api-surface.ts';
 
 /**
- * Document production: every document the ERP issues, printed in one clean layout (Hebrew, right
- * to left) with the issuing company's logo, colour and details. Tax invoices, credit notes and
- * receipts are legal documents: the first print is the original (מקור) and every later print is
- * marked as a copy (העתק נאמן למקור). Every print is logged. Legal content of Israeli documents
- * follows the book-keeping rules as far as verified; open points are in
+ * Document production: every document the ERP issues, printed in one clean layout with the
+ * issuing company's logo, colour and details, in Hebrew (right to left) or English (left to
+ * right), by the `lang` the app sends. Tax invoices, credit notes and receipts are legal
+ * documents: the first print is the original (מקור / Original) and every later print is marked
+ * as a copy (העתק נאמן למקור / True copy of the original). Every print is logged. Legal content
+ * of Israeli documents follows the book-keeping rules as far as verified; open points are in
  * docs/regulation/il/OPEN-QUESTIONS.md (IL-Q5) [VERIFY].
  */
 
@@ -19,19 +20,49 @@ export const esc = (v: unknown) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
   );
-const amt = (v: unknown) =>
-  v === null || v === undefined || v === ''
-    ? ''
-    : Number(v).toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const qty = (v: unknown) => Number(v ?? 0).toLocaleString('he-IL', { maximumFractionDigits: 4 });
+
+/** The language a document prints in. Hebrew is the default (today's behaviour). */
+export type Lang = 'he' | 'en';
+export const LANG = z.enum(['he', 'en']).default('he');
+
 /** A date as dd/mm/yyyy, escaped (anything that is not a date prints as text, never as HTML). */
 const ymd = (d: string | null | undefined) =>
   d ? esc(/^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10).split('-').reverse().join('/') : d) : '';
 const SYMBOL: Record<string, string> = { ILS: '₪', USD: '$', EUR: '€', GBP: '£' };
-const money = (v: unknown, ccy: string) => {
-  const a = amt(v);
-  return a && ccy ? `${a} ${SYMBOL[ccy] ?? ccy}` : a;
-};
+
+/** Everything a loader needs to print in one language. */
+export interface Ctx {
+  lang: Lang;
+  /** Picks the Hebrew or the English text. */
+  L: (he: string, en: string) => string;
+  amt: (v: unknown) => string;
+  qty: (v: unknown) => string;
+  money: (v: unknown, ccy: string) => string;
+  num: (v: unknown, maxFrac: number) => string;
+  /** SQL for a row's name in this language (English falls back to Hebrew). `a` is a fixed alias. */
+  nm: (a: string) => string;
+}
+
+export function ctx(lang: Lang): Ctx {
+  const locale = lang === 'en' ? 'en-US' : 'he-IL';
+  const amt = (v: unknown) =>
+    v === null || v === undefined || v === ''
+      ? ''
+      : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return {
+    lang,
+    L: (he, en) => (lang === 'en' ? en : he),
+    amt,
+    qty: (v) => Number(v ?? 0).toLocaleString(locale, { maximumFractionDigits: 4 }),
+    money: (v, ccy) => {
+      const a = amt(v);
+      return a && ccy ? `${a} ${SYMBOL[ccy] ?? ccy}` : a;
+    },
+    num: (v, maxFrac) => Number(v).toLocaleString(locale, { maximumFractionDigits: maxFrac }),
+    nm: (a) =>
+      lang === 'en' ? `coalesce(nullif(${a}.name_en, ''), ${a}.name_he)` : `${a}.name_he`,
+  };
+}
 
 /** One printed document. Cells in `lines` and `sections` are already escaped HTML. */
 export interface Doc {
@@ -58,7 +89,8 @@ export interface Doc {
 }
 
 export interface Profile {
-  name_he: string;
+  /** The company's name in the document's language. */
+  name: string;
   vat_id: string | null;
   legal_id: string | null;
   address: string | null;
@@ -71,10 +103,10 @@ export interface Profile {
   bank_details: string | null;
 }
 
-async function profile(c: PoolClient, companyId: string): Promise<Profile | undefined> {
+async function profile(c: PoolClient, companyId: string, x: Ctx): Promise<Profile | undefined> {
   return (
     await c.query<Profile>(
-      `select co.name_he, co.vat_id, co.legal_id, p.address, p.phone, p.email, p.website, p.logo,
+      `select ${x.nm('co')} as name, co.vat_id, co.legal_id, p.address, p.phone, p.email, p.website, p.logo,
               coalesce(p.accent, '#0f766e') as accent, p.footer, p.bank_details
          from core.company co left join core.company_profile p on p.company_id = co.id
         where co.id = $1`,
@@ -83,49 +115,58 @@ async function profile(c: PoolClient, companyId: string): Promise<Profile | unde
   ).rows[0];
 }
 
-const partyDetails = (p: {
-  vat_id?: string | null;
-  address?: string | null;
-  phone?: string | null;
-  email?: string | null;
-}) =>
+const partyDetails = (
+  x: Ctx,
+  p: {
+    vat_id?: string | null;
+    address?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  },
+) =>
   [
-    p.vat_id ? `ח.פ / עוסק ${p.vat_id}` : '',
+    p.vat_id ? `${x.L('ח.פ / עוסק', 'VAT / Reg. no.')} ${p.vat_id}` : '',
     p.address ?? '',
     [p.phone, p.email].filter(Boolean).join(' · '),
   ].filter(Boolean);
 
-const PAY_METHOD: Record<string, string> = {
-  cash: 'מזומן',
-  cheque: "צ'ק",
-  credit_card: 'כרטיס אשראי',
-  bank_transfer: 'העברה בנקאית',
-  standing_order: 'הוראת קבע',
-  other: 'אחר',
+const PAY_METHOD: Record<string, [string, string]> = {
+  cash: ['מזומן', 'Cash'],
+  cheque: ["צ'ק", 'Cheque'],
+  credit_card: ['כרטיס אשראי', 'Credit card'],
+  bank_transfer: ['העברה בנקאית', 'Bank transfer'],
+  standing_order: ['הוראת קבע', 'Standing order'],
+  other: ['אחר', 'Other'],
 };
-const LINE_KIND: Record<string, string> = {
-  fixed: 'קבוע',
-  per_user: 'לפי משתמש',
-  usage: 'לפי שימוש',
-  credits: 'קרדיטים',
+const LINE_KIND: Record<string, [string, string]> = {
+  fixed: ['קבוע', 'Fixed'],
+  per_user: ['לפי משתמש', 'Per user'],
+  usage: ['לפי שימוש', 'Usage'],
+  credits: ['קרדיטים', 'Credits'],
 };
-const PERIOD: Record<string, string> = {
-  monthly: 'חודשי',
-  quarterly: 'רבעוני',
-  yearly: 'שנתי',
+const PERIOD: Record<string, [string, string]> = {
+  monthly: ['חודשי', 'Monthly'],
+  quarterly: ['רבעוני', 'Quarterly'],
+  yearly: ['שנתי', 'Yearly'],
+};
+/** A label from one of the maps above, or the code itself. */
+const pick = (x: Ctx, map: Record<string, [string, string]>, k: string) => {
+  const v = Object.hasOwn(map, k) ? map[k] : undefined;
+  return v ? x.L(v[0], v[1]) : k;
 };
 
-type Loader = (c: PoolClient, companyId: string, id: string) => Promise<Doc | null>;
+type Loader = (c: PoolClient, companyId: string, id: string, x: Ctx) => Promise<Doc | null>;
 
 const soLoader =
   (variant: 'order' | 'quote' | 'proforma'): Loader =>
-  async (c, companyId, id) => {
+  async (c, companyId, id, x) => {
+    const { L, amt, qty, money } = x;
     const h = (
       await c.query<{
         doc_no: string;
         so_date: string;
         currency: string;
-        name_he: string;
+        name: string;
         vat_id: string | null;
         address: string | null;
         phone: string | null;
@@ -133,7 +174,7 @@ const soLoader =
         terms_days: number | null;
         cancelled: boolean;
       }>(
-        `select s.doc_no::text, to_char(s.so_date, 'YYYY-MM-DD') as so_date, s.currency, c.name_he, c.vat_id,
+        `select s.doc_no::text, to_char(s.so_date, 'YYYY-MM-DD') as so_date, s.currency, ${x.nm('c')} as name, c.vat_id,
                 c.address, c.phone, c.email, c.terms_days, s.cancelled_at is not null as cancelled
            from sales.so s join ar.customer c on c.id = s.customer_id where s.id = $1 and s.company_id = $2`,
         [id, companyId],
@@ -141,91 +182,125 @@ const soLoader =
     ).rows[0];
     if (!h) return null;
     const lines = (
-      await c.query<{ sku: string; name_he: string; qty: string; unit_price: string }>(
-        `select i.sku, i.name_he, l.qty::text, l.unit_price::text from sales.so_line l join inv.item i on i.id = l.item_id
+      await c.query<{ sku: string; name: string; qty: string; unit_price: string }>(
+        `select i.sku, ${x.nm('i')} as name, l.qty::text, l.unit_price::text from sales.so_line l join inv.item i on i.id = l.item_id
           where l.so_id = $1 order by l.line_no`,
         [id],
       )
     ).rows;
     const total = lines.reduce((s, l) => s + Number(l.qty) * Number(l.unit_price), 0);
     const title =
-      variant === 'quote' ? 'הצעת מחיר' : variant === 'proforma' ? 'חשבון עסקה' : 'אישור הזמנה';
+      variant === 'quote'
+        ? L('הצעת מחיר', 'Price quote')
+        : variant === 'proforma'
+          ? L('חשבון עסקה', 'Pro-forma invoice')
+          : L('אישור הזמנה', 'Order confirmation');
     return {
       title,
       number: h.doc_no,
       date: h.so_date,
       meta: [
         ...(h.terms_days !== null
-          ? ([['תנאי תשלום', `שוטף + ${h.terms_days}`]] as [string, string][])
+          ? ([
+              [
+                L('תנאי תשלום', 'Payment terms'),
+                L(`שוטף + ${h.terms_days}`, `End of month + ${h.terms_days}`),
+              ],
+            ] as [string, string][])
           : []),
-        ...(h.cancelled ? ([['סטטוס', 'מבוטלת']] as [string, string][]) : []),
+        ...(h.cancelled
+          ? ([[L('סטטוס', 'Status'), L('מבוטלת', 'Cancelled')]] as [string, string][])
+          : []),
       ],
-      party: { label: 'לכבוד', name: h.name_he, details: partyDetails(h) },
+      party: { label: L('לכבוד', 'To'), name: h.name, details: partyDetails(x, h) },
       cols: [
-        { label: 'מק"ט' },
-        { label: 'תיאור' },
-        { label: 'כמות', num: true },
-        { label: 'מחיר יחידה', num: true },
-        { label: 'סכום', num: true },
+        { label: L('מק"ט', 'SKU') },
+        { label: L('תיאור', 'Description') },
+        { label: L('כמות', 'Quantity'), num: true },
+        { label: L('מחיר יחידה', 'Unit price'), num: true },
+        { label: L('סכום', 'Amount'), num: true },
       ],
       lines: lines.map((l) => [
         esc(l.sku),
-        esc(l.name_he),
+        esc(l.name),
         qty(l.qty),
         amt(l.unit_price),
         amt(Number(l.qty) * Number(l.unit_price)),
       ]),
-      totals: [['סה"כ לפני מע"מ', money(total, h.currency)]],
+      totals: [[L('סה"כ לפני מע"מ', 'Total before VAT'), money(total, h.currency)]],
       notes: [
-        'המחירים אינם כוללים מע"מ; מע"מ יתווסף כחוק.',
-        ...(variant === 'quote' ? ['ההצעה בתוקף ל-30 יום מתאריך ההצעה.'] : []),
-        ...(variant !== 'order' ? ['מסמך זה אינו חשבונית מס.'] : []),
+        L(
+          'המחירים אינם כוללים מע"מ; מע"מ יתווסף כחוק.',
+          'Prices exclude VAT; VAT will be added as required by law.',
+        ),
+        ...(variant === 'quote'
+          ? [
+              L(
+                'ההצעה בתוקף ל-30 יום מתאריך ההצעה.',
+                'This quote is valid for 30 days from its date.',
+              ),
+            ]
+          : []),
+        ...(variant !== 'order'
+          ? [L('מסמך זה אינו חשבונית מס.', 'This document is not a tax invoice.')]
+          : []),
       ],
       currency: h.currency,
       bank: variant !== 'order',
     };
   };
 
+/** Statement line kinds (codes from the query below). */
+const KIND: Record<string, [string, string]> = {
+  credit_note: ['חשבונית זיכוי', 'Credit note'],
+  opening: ['יתרת פתיחה', 'Opening balance'],
+  invoice: ['חשבונית מס', 'Tax invoice'],
+  receipt: ['קבלה', 'Receipt'],
+  bill: ['חשבונית ספק', 'Vendor invoice'],
+  payment: ['תשלום', 'Payment'],
+};
+
 /** A customer's or vendor's account statement, in their currency, with a running balance. */
 const statement =
   (side: 'customer' | 'vendor'): Loader =>
-  async (c, companyId, id) => {
+  async (c, companyId, id, x) => {
+    const { L, amt, money } = x;
+    const cust = side === 'customer';
     const p = (
       await c.query<{
         code: string;
-        name_he: string;
+        name: string;
         vat_id: string | null;
         address: string | null;
         phone: string | null;
         email: string | null;
         currency: string;
       }>(
-        side === 'customer'
-          ? 'select code, name_he, vat_id, address, phone, email, currency from ar.customer where id = $1 and company_id = $2'
-          : 'select code, name_he, vat_id, address, phone, email, currency from ap.vendor where id = $1 and company_id = $2',
+        `select p.code, ${x.nm('p')} as name, p.vat_id, p.address, p.phone, p.email, p.currency
+           from ${cust ? 'ar.customer' : 'ap.vendor'} p where p.id = $1 and p.company_id = $2`,
         [id, companyId],
       )
     ).rows[0];
     if (!p) return null;
     const rows = (
       await c.query<{ d: string; kind: string; no: string; ref: string | null; amount: string }>(
-        side === 'customer'
+        cust
           ? `select * from (
                select to_char(issue_date, 'YYYY-MM-DD') as d,
-                      case doc_type when 'credit_note' then 'חשבונית זיכוי' when 'opening' then 'יתרת פתיחה' else 'חשבונית מס' end as kind,
+                      case doc_type when 'credit_note' then 'credit_note' when 'opening' then 'opening' else 'invoice' end as kind,
                       doc_no::text as no, to_char(due_date, 'YYYY-MM-DD') as ref,
                       (total * case when doc_type = 'credit_note' then -1 else 1 end)::text as amount
                  from ar.invoice where customer_id = $1
                union all
-               select to_char(receipt_date, 'YYYY-MM-DD'), 'קבלה', doc_no::text, null, (-amount)::text
+               select to_char(receipt_date, 'YYYY-MM-DD'), 'receipt', doc_no::text, null, (-amount)::text
                  from ar.receipt where customer_id = $1) t
              order by d, no limit 1000`
           : `select * from (
-               select to_char(bill_date, 'YYYY-MM-DD') as d, 'חשבונית ספק' as kind,
+               select to_char(bill_date, 'YYYY-MM-DD') as d, 'bill' as kind,
                       doc_no::text as no, vendor_invoice_no as ref, total::text as amount
                  from ap.bill where vendor_id = $1
                union all
-               select to_char(payment_date, 'YYYY-MM-DD'), 'תשלום', doc_no::text, null, (-gross)::text
+               select to_char(payment_date, 'YYYY-MM-DD'), 'payment', doc_no::text, null, (-gross)::text
                  from ap.payment where vendor_id = $1) t
              order by d, no limit 1000`,
         [id],
@@ -237,9 +312,9 @@ const statement =
       const a = Number(r.amount);
       return [
         ymd(r.d),
-        esc(r.kind),
+        esc(pick(x, KIND, r.kind)),
         esc(r.no),
-        side === 'customer' ? ymd(r.ref) : esc(r.ref ?? ''),
+        cust ? ymd(r.ref) : esc(r.ref ?? ''),
         a > 0 ? amt(a) : '',
         a < 0 ? amt(-a) : '',
         amt(bal),
@@ -248,28 +323,40 @@ const statement =
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(
       new Date(),
     );
+    const debit = L('חובה', 'Debit');
+    const credit = L('זכות', 'Credit');
     return {
-      title: side === 'customer' ? 'כרטסת לקוח' : 'כרטסת ספק',
+      title: cust ? L('כרטסת לקוח', 'Customer statement') : L('כרטסת ספק', 'Vendor statement'),
       number: p.code,
       date: today,
-      meta: [['מספר תנועות', String(rows.length)]],
+      meta: [[L('מספר תנועות', 'Transactions'), String(rows.length)]],
       party: {
-        label: side === 'customer' ? 'לקוח' : 'ספק',
-        name: p.name_he,
-        details: partyDetails(p),
+        label: cust ? L('לקוח', 'Customer') : L('ספק', 'Vendor'),
+        name: p.name,
+        details: partyDetails(x, p),
       },
       cols: [
-        { label: 'תאריך' },
-        { label: 'מסמך' },
-        { label: 'מספר' },
-        { label: side === 'customer' ? 'לתשלום עד' : 'חשבונית ספק' },
-        { label: side === 'customer' ? 'חובה' : 'זכות', num: true },
-        { label: side === 'customer' ? 'זכות' : 'חובה', num: true },
-        { label: 'יתרה', num: true },
+        { label: L('תאריך', 'Date') },
+        { label: L('מסמך', 'Document') },
+        { label: L('מספר', 'Number') },
+        { label: cust ? L('לתשלום עד', 'Due date') : L('חשבונית ספק', 'Vendor invoice') },
+        { label: cust ? debit : credit, num: true },
+        { label: cust ? credit : debit, num: true },
+        { label: L('יתרה', 'Balance'), num: true },
       ],
       lines,
-      totals: [[side === 'customer' ? 'יתרה לתשלום' : 'יתרה לתשלום לספק', money(bal, p.currency)]],
-      notes: ['אם היתרה אינה תואמת את הרישומים אצלכם, נשמח שתעדכנו אותנו.'],
+      totals: [
+        [
+          cust ? L('יתרה לתשלום', 'Balance due') : L('יתרה לתשלום לספק', 'Balance due to vendor'),
+          money(bal, p.currency),
+        ],
+      ],
+      notes: [
+        L(
+          'אם היתרה אינה תואמת את הרישומים אצלכם, נשמח שתעדכנו אותנו.',
+          'If this balance does not match your records, please let us know.',
+        ),
+      ],
       currency: p.currency,
     };
   };
@@ -277,7 +364,8 @@ const statement =
 /** Every document type, keyed by form and variant ('' is the form's main document). */
 const LOADERS: Record<string, Record<string, Loader>> = {
   'ar.invoice': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, qty, money } = x;
       const h = (
         await c.query<{
           doc_type: string;
@@ -290,16 +378,24 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           vat_amount: string;
           total: string;
           allocation_number: string | null;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
           credit_no: string | null;
         }>(
+          // The customer's name as issued (snapshot) wins when the customer was renamed since; in
+          // English, not a Hebrew snapshot of a customer that has an English name (English demos
+          // issued before their names were fixed, 0078).
           `select i.doc_type, i.doc_no::text, to_char(i.issue_date, 'YYYY-MM-DD') as issue_date, to_char(i.due_date, 'YYYY-MM-DD') as due_date,
                   i.currency, i.rate::text, i.subtotal::text, i.vat_amount::text, i.total::text, i.allocation_number,
-                  coalesce(i.customer_name, c.name_he) as name_he, coalesce(i.customer_vat_id, c.vat_id) as vat_id,
+                  ${
+                    x.lang === 'en'
+                      ? `case when i.customer_name is not null and i.customer_name <> c.name_he and i.customer_name <> c.name_en and (i.customer_name !~ '[א-ת]' or coalesce(c.name_en, '') = '') then i.customer_name else ${x.nm('c')} end`
+                      : 'coalesce(i.customer_name, c.name_he)'
+                  } as name,
+                  coalesce(i.customer_vat_id, c.vat_id) as vat_id,
                   c.address, c.phone, c.email,
                   (select o.doc_no::text from ar.invoice o where o.id = i.credit_of_id) as credit_no
              from ar.invoice i join ar.customer c on c.id = i.customer_id
@@ -323,35 +419,40 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows;
       const credit = h.doc_type === 'credit_note';
       const pct = (r: string) => `${Number(r) * (Number(r) <= 1 ? 100 : 1)}%`;
+      const vat = L('מע"מ', 'VAT');
       return {
         title: credit
-          ? 'חשבונית מס זיכוי'
+          ? L('חשבונית מס זיכוי', 'Tax invoice - credit note')
           : h.doc_type === 'opening'
-            ? 'חשבונית (יתרת פתיחה)'
-            : 'חשבונית מס',
+            ? L('חשבונית (יתרת פתיחה)', 'Invoice (opening balance)')
+            : L('חשבונית מס', 'Tax invoice'),
         number: h.doc_no,
         date: h.issue_date,
         meta: [
-          ...(h.due_date ? ([['לתשלום עד', ymd(h.due_date)]] as [string, string][]) : []),
-          ...(h.credit_no ? ([['זיכוי לחשבונית', h.credit_no]] as [string, string][]) : []),
+          ...(h.due_date
+            ? ([[L('לתשלום עד', 'Due date'), ymd(h.due_date)]] as [string, string][])
+            : []),
+          ...(h.credit_no
+            ? ([[L('זיכוי לחשבונית', 'Credit for invoice'), h.credit_no]] as [string, string][])
+            : []),
           // The 9 rightmost digits are printed (ITA allocation number, spec §8).
           ...(h.allocation_number
-            ? ([['מספר הקצאה', h.allocation_number.slice(-9)]] as [string, string][])
-            : []),
-          ...(h.currency !== 'ILS' && h.rate
-            ? ([['שער', Number(h.rate).toLocaleString('he-IL', { maximumFractionDigits: 6 })]] as [
+            ? ([[L('מספר הקצאה', 'Allocation number'), h.allocation_number.slice(-9)]] as [
                 string,
                 string,
               ][])
             : []),
+          ...(h.currency !== 'ILS' && h.rate
+            ? ([[L('שער', 'Exchange rate'), x.num(h.rate, 6)]] as [string, string][])
+            : []),
         ],
-        party: { label: 'לכבוד', name: h.name_he, details: partyDetails(h) },
+        party: { label: L('לכבוד', 'To'), name: h.name, details: partyDetails(x, h) },
         cols: [
-          { label: 'תיאור' },
-          { label: 'כמות', num: true },
-          { label: 'מחיר יחידה', num: true },
-          { label: 'מע"מ', num: true },
-          { label: 'סכום', num: true },
+          { label: L('תיאור', 'Description') },
+          { label: L('כמות', 'Quantity'), num: true },
+          { label: L('מחיר יחידה', 'Unit price'), num: true },
+          { label: vat, num: true },
+          { label: L('סכום', 'Amount'), num: true },
         ],
         lines: lines.map((l) => [
           esc(l.description),
@@ -361,9 +462,12 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           amt(l.line_net),
         ]),
         totals: [
-          ['סה"כ לפני מע"מ', money(h.subtotal, h.currency)],
-          ['מע"מ', money(h.vat_amount, h.currency)],
-          [credit ? 'סה"כ זיכוי' : 'סה"כ לתשלום', money(h.total, h.currency)],
+          [L('סה"כ לפני מע"מ', 'Total before VAT'), money(h.subtotal, h.currency)],
+          [vat, money(h.vat_amount, h.currency)],
+          [
+            credit ? L('סה"כ זיכוי', 'Total credit') : L('סה"כ לתשלום', 'Total due'),
+            money(h.total, h.currency),
+          ],
         ],
         notes: [],
         currency: h.currency,
@@ -373,7 +477,8 @@ const LOADERS: Record<string, Record<string, Loader>> = {
     },
   },
   'ar.receipt': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, money } = x;
       const h = (
         await c.query<{
           doc_no: string;
@@ -388,14 +493,14 @@ const LOADERS: Record<string, Record<string, Loader>> = {
             number: string;
             dueDate: string;
           } | null;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
         }>(
           `select r.doc_no::text, to_char(r.receipt_date, 'YYYY-MM-DD') as receipt_date, r.currency, r.amount::text,
-                  r.payment_method, r.cheque, c.name_he, c.vat_id, c.address, c.phone, c.email
+                  r.payment_method, r.cheque, ${x.nm('c')} as name, c.vat_id, c.address, c.phone, c.email
              from ar.receipt r join ar.customer c on c.id = r.customer_id where r.id = $1 and r.company_id = $2`,
           [id, companyId],
         )
@@ -411,23 +516,29 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows;
       const q = h.cheque;
       const details = q
-        ? `בנק ${esc(q.bank)} · סניף ${esc(q.branch)} · חשבון ${esc(q.account)} · צ'ק ${esc(q.number)}`
+        ? `${L('בנק', 'Bank')} ${esc(q.bank)} · ${L('סניף', 'Branch')} ${esc(q.branch)} · ${L('חשבון', 'Account')} ${esc(q.account)} · ${L("צ'ק", 'Cheque')} ${esc(q.number)}`
         : '';
+      const date = L('תאריך', 'Date');
+      const sum = L('סכום', 'Amount');
       return {
-        title: 'קבלה',
+        title: L('קבלה', 'Receipt'),
         number: h.doc_no,
         date: h.receipt_date,
         meta: [],
-        party: { label: 'התקבל מאת', name: h.name_he, details: partyDetails(h) },
+        party: {
+          label: L('התקבל מאת', 'Received from'),
+          name: h.name,
+          details: partyDetails(x, h),
+        },
         cols: [
-          { label: 'אמצעי תשלום' },
-          { label: 'פרטים' },
-          { label: 'תאריך' },
-          { label: 'סכום', num: true },
+          { label: L('אמצעי תשלום', 'Payment method') },
+          { label: L('פרטים', 'Details') },
+          { label: date },
+          { label: sum, num: true },
         ],
         lines: [
           [
-            esc(PAY_METHOD[h.payment_method] ?? h.payment_method),
+            esc(pick(x, PAY_METHOD, h.payment_method)),
             details,
             ymd(q?.dueDate ?? h.receipt_date),
             amt(h.amount),
@@ -436,13 +547,17 @@ const LOADERS: Record<string, Record<string, Loader>> = {
         sections: alloc.length
           ? [
               {
-                title: 'על חשבון',
-                cols: [{ label: 'חשבונית' }, { label: 'תאריך' }, { label: 'סכום', num: true }],
+                title: L('על חשבון', 'Applied to'),
+                cols: [
+                  { label: L('חשבונית', 'Invoice') },
+                  { label: date },
+                  { label: sum, num: true },
+                ],
                 lines: alloc.map((a) => [esc(a.doc_no), ymd(a.issue_date), amt(a.amount)]),
               },
             ]
           : [],
-        totals: [['סה"כ התקבל', money(h.amount, h.currency)]],
+        totals: [[L('סה"כ התקבל', 'Total received'), money(h.amount, h.currency)]],
         notes: [],
         currency: h.currency,
         legal: true,
@@ -451,20 +566,21 @@ const LOADERS: Record<string, Record<string, Loader>> = {
   },
   'sales.so': { '': soLoader('order'), quote: soLoader('quote'), proforma: soLoader('proforma') },
   'sales.delivery': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, qty } = x;
       const h = (
         await c.query<{
           doc_no: string;
           delivery_date: string;
           so_no: string;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
         }>(
           `select d.doc_no::text, to_char(d.delivery_date, 'YYYY-MM-DD') as delivery_date, s.doc_no::text as so_no,
-                  c.name_he, c.vat_id, c.address, c.phone, c.email
+                  ${x.nm('c')} as name, c.vat_id, c.address, c.phone, c.email
              from sales.delivery d join sales.so s on s.id = d.so_id join ar.customer c on c.id = s.customer_id
             where d.id = $1 and d.company_id = $2`,
           [id, companyId],
@@ -472,48 +588,49 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows[0];
       if (!h) return null;
       const lines = (
-        await c.query<{ sku: string; name_he: string; qty: string; uom: string; wh: string }>(
-          `select i.sku, i.name_he, x.qty::text, i.uom, w.name_he as wh from sales.delivery_line x
+        await c.query<{ sku: string; name: string; qty: string; uom: string; wh: string }>(
+          `select i.sku, ${x.nm('i')} as name, x.qty::text, i.uom, ${x.nm('w')} as wh from sales.delivery_line x
              join sales.so_line l on l.id = x.so_line_id join inv.item i on i.id = l.item_id join inv.warehouse w on w.id = l.warehouse_id
             where x.delivery_id = $1 order by l.line_no`,
           [id],
         )
       ).rows;
       return {
-        title: 'תעודת משלוח',
+        title: L('תעודת משלוח', 'Delivery note'),
         number: h.doc_no,
         date: h.delivery_date,
-        meta: [['להזמנה', h.so_no]],
-        party: { label: 'לכבוד', name: h.name_he, details: partyDetails(h) },
+        meta: [[L('להזמנה', 'For order'), h.so_no]],
+        party: { label: L('לכבוד', 'To'), name: h.name, details: partyDetails(x, h) },
         cols: [
-          { label: 'מק"ט' },
-          { label: 'תיאור' },
-          { label: 'יחידה' },
-          { label: 'כמות', num: true },
-          { label: 'ממחסן' },
+          { label: L('מק"ט', 'SKU') },
+          { label: L('תיאור', 'Description') },
+          { label: L('יחידה', 'Unit') },
+          { label: L('כמות', 'Quantity'), num: true },
+          { label: L('ממחסן', 'From warehouse') },
         ],
-        lines: lines.map((l) => [esc(l.sku), esc(l.name_he), esc(l.uom), qty(l.qty), esc(l.wh)]),
+        lines: lines.map((l) => [esc(l.sku), esc(l.name), esc(l.uom), qty(l.qty), esc(l.wh)]),
         totals: [],
         notes: [],
         currency: '',
-        sign: ['שם המקבל', 'חתימה', 'תאריך'],
+        sign: [L('שם המקבל', "Recipient's name"), L('חתימה', 'Signature'), L('תאריך', 'Date')],
       };
     },
   },
   'purch.po': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, qty, money } = x;
       const h = (
         await c.query<{
           doc_no: string;
           po_date: string;
           currency: string;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
         }>(
-          `select p.doc_no::text, to_char(p.po_date, 'YYYY-MM-DD') as po_date, p.currency, v.name_he, v.vat_id,
+          `select p.doc_no::text, to_char(p.po_date, 'YYYY-MM-DD') as po_date, p.currency, ${x.nm('v')} as name, v.vat_id,
                   v.address, v.phone, v.email
              from purch.po p join ap.vendor v on v.id = p.vendor_id where p.id = $1 and p.company_id = $2`,
           [id, companyId],
@@ -523,12 +640,12 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       const lines = (
         await c.query<{
           sku: string;
-          name_he: string;
+          name: string;
           qty: string;
           unit_price: string;
           wh: string;
         }>(
-          `select i.sku, i.name_he, l.qty::text, l.unit_price::text, w.name_he as wh from purch.po_line l
+          `select i.sku, ${x.nm('i')} as name, l.qty::text, l.unit_price::text, ${x.nm('w')} as wh from purch.po_line l
              join inv.item i on i.id = l.item_id join inv.warehouse w on w.id = l.warehouse_id
             where l.po_id = $1 order by l.line_no`,
           [id],
@@ -536,49 +653,55 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows;
       const total = lines.reduce((s, l) => s + Number(l.qty) * Number(l.unit_price), 0);
       return {
-        title: 'הזמנת רכש',
+        title: L('הזמנת רכש', 'Purchase order'),
         number: h.doc_no,
         date: h.po_date,
         meta: [],
-        party: { label: 'לכבוד הספק', name: h.name_he, details: partyDetails(h) },
+        party: { label: L('לכבוד הספק', 'To vendor'), name: h.name, details: partyDetails(x, h) },
         cols: [
-          { label: 'מק"ט' },
-          { label: 'תיאור' },
-          { label: 'למחסן' },
-          { label: 'כמות', num: true },
-          { label: 'מחיר יחידה', num: true },
-          { label: 'סכום', num: true },
+          { label: L('מק"ט', 'SKU') },
+          { label: L('תיאור', 'Description') },
+          { label: L('למחסן', 'To warehouse') },
+          { label: L('כמות', 'Quantity'), num: true },
+          { label: L('מחיר יחידה', 'Unit price'), num: true },
+          { label: L('סכום', 'Amount'), num: true },
         ],
         lines: lines.map((l) => [
           esc(l.sku),
-          esc(l.name_he),
+          esc(l.name),
           esc(l.wh),
           qty(l.qty),
           amt(l.unit_price),
           amt(Number(l.qty) * Number(l.unit_price)),
         ]),
-        totals: [['סה"כ לפני מע"מ', money(total, h.currency)]],
-        notes: ['נא לציין את מספר ההזמנה בתעודת המשלוח ובחשבונית.'],
+        totals: [[L('סה"כ לפני מע"מ', 'Total before VAT'), money(total, h.currency)]],
+        notes: [
+          L(
+            'נא לציין את מספר ההזמנה בתעודת המשלוח ובחשבונית.',
+            'Please quote the order number on the delivery note and the invoice.',
+          ),
+        ],
         currency: h.currency,
-        sign: ['מאשר ההזמנה', 'חתימה'],
+        sign: [L('מאשר ההזמנה', 'Approved by'), L('חתימה', 'Signature')],
       };
     },
   },
   'purch.receipt': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, qty } = x;
       const h = (
         await c.query<{
           doc_no: string;
           receipt_date: string;
           po_no: string;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
         }>(
           `select r.doc_no::text, to_char(r.receipt_date, 'YYYY-MM-DD') as receipt_date, p.doc_no::text as po_no,
-                  v.name_he, v.vat_id, v.address, v.phone, v.email
+                  ${x.nm('v')} as name, v.vat_id, v.address, v.phone, v.email
              from purch.receipt r join purch.po p on p.id = r.po_id join ap.vendor v on v.id = p.vendor_id
             where r.id = $1 and r.company_id = $2`,
           [id, companyId],
@@ -586,36 +709,37 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows[0];
       if (!h) return null;
       const lines = (
-        await c.query<{ sku: string; name_he: string; uom: string; qty: string; wh: string }>(
-          `select i.sku, i.name_he, i.uom, x.qty::text, w.name_he as wh from purch.receipt_line x
+        await c.query<{ sku: string; name: string; uom: string; qty: string; wh: string }>(
+          `select i.sku, ${x.nm('i')} as name, i.uom, x.qty::text, ${x.nm('w')} as wh from purch.receipt_line x
              join purch.po_line l on l.id = x.po_line_id join inv.item i on i.id = l.item_id join inv.warehouse w on w.id = l.warehouse_id
             where x.receipt_id = $1 order by l.line_no`,
           [id],
         )
       ).rows;
       return {
-        title: 'תעודת קבלת סחורה',
+        title: L('תעודת קבלת סחורה', 'Goods received note'),
         number: h.doc_no,
         date: h.receipt_date,
-        meta: [['להזמנת רכש', h.po_no]],
-        party: { label: 'מהספק', name: h.name_he, details: partyDetails(h) },
+        meta: [[L('להזמנת רכש', 'For purchase order'), h.po_no]],
+        party: { label: L('מהספק', 'From vendor'), name: h.name, details: partyDetails(x, h) },
         cols: [
-          { label: 'מק"ט' },
-          { label: 'תיאור' },
-          { label: 'יחידה' },
-          { label: 'כמות שהתקבלה', num: true },
-          { label: 'למחסן' },
+          { label: L('מק"ט', 'SKU') },
+          { label: L('תיאור', 'Description') },
+          { label: L('יחידה', 'Unit') },
+          { label: L('כמות שהתקבלה', 'Quantity received'), num: true },
+          { label: L('למחסן', 'To warehouse') },
         ],
-        lines: lines.map((l) => [esc(l.sku), esc(l.name_he), esc(l.uom), qty(l.qty), esc(l.wh)]),
+        lines: lines.map((l) => [esc(l.sku), esc(l.name), esc(l.uom), qty(l.qty), esc(l.wh)]),
         totals: [],
         notes: [],
         currency: '',
-        sign: ['התקבל על ידי', 'חתימה'],
+        sign: [L('התקבל על ידי', 'Received by'), L('חתימה', 'Signature')],
       };
     },
   },
   'ap.bill': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, money } = x;
       const h = (
         await c.query<{
           doc_no: string;
@@ -627,7 +751,7 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           vat_amount: string;
           total: string;
           allocation_number: string | null;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
@@ -635,7 +759,7 @@ const LOADERS: Record<string, Record<string, Loader>> = {
         }>(
           `select b.doc_no::text, to_char(b.bill_date, 'YYYY-MM-DD') as bill_date, to_char(b.due_date, 'YYYY-MM-DD') as due_date,
                   b.vendor_invoice_no, b.currency, b.subtotal::text, b.vat_amount::text, b.total::text, b.allocation_number,
-                  v.name_he, v.vat_id, v.address, v.phone, v.email
+                  ${x.nm('v')} as name, v.vat_id, v.address, v.phone, v.email
              from ap.bill b join ap.vendor v on v.id = b.vendor_id where b.id = $1 and b.company_id = $2`,
           [id, companyId],
         )
@@ -649,31 +773,37 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           amount: string;
           line_vat: string;
         }>(
-          `select l.description, a.code, a.name_he as account, l.amount::text, l.line_vat::text
+          `select l.description, a.code, ${x.nm('a')} as account, l.amount::text, l.line_vat::text
              from ap.bill_line l left join ledger.account a on a.id = l.expense_account_id
             where l.bill_id = $1 order by l.line_no`,
           [id],
         )
       ).rows;
+      const vat = L('מע"מ', 'VAT');
       return {
-        title: 'רישום חשבונית ספק',
+        title: L('רישום חשבונית ספק', 'Vendor bill voucher'),
         number: h.doc_no,
         date: h.bill_date,
         meta: [
           ...(h.vendor_invoice_no
-            ? ([['חשבונית הספק', h.vendor_invoice_no]] as [string, string][])
+            ? ([[L('חשבונית הספק', 'Vendor invoice'), h.vendor_invoice_no]] as [string, string][])
             : []),
-          ...(h.due_date ? ([['לתשלום עד', ymd(h.due_date)]] as [string, string][]) : []),
+          ...(h.due_date
+            ? ([[L('לתשלום עד', 'Due date'), ymd(h.due_date)]] as [string, string][])
+            : []),
           ...(h.allocation_number
-            ? ([['מספר הקצאה', h.allocation_number.slice(-9)]] as [string, string][])
+            ? ([[L('מספר הקצאה', 'Allocation number'), h.allocation_number.slice(-9)]] as [
+                string,
+                string,
+              ][])
             : []),
         ],
-        party: { label: 'ספק', name: h.name_he, details: partyDetails(h) },
+        party: { label: L('ספק', 'Vendor'), name: h.name, details: partyDetails(x, h) },
         cols: [
-          { label: 'תיאור' },
-          { label: 'חשבון הוצאה' },
-          { label: 'מע"מ', num: true },
-          { label: 'סכום', num: true },
+          { label: L('תיאור', 'Description') },
+          { label: L('חשבון הוצאה', 'Expense account') },
+          { label: vat, num: true },
+          { label: L('סכום', 'Amount'), num: true },
         ],
         lines: lines.map((l) => [
           esc(l.description),
@@ -682,17 +812,23 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           amt(l.amount),
         ]),
         totals: [
-          ['סה"כ לפני מע"מ', money(h.subtotal, h.currency)],
-          ['מע"מ', money(h.vat_amount, h.currency)],
-          ['סה"כ', money(h.total, h.currency)],
+          [L('סה"כ לפני מע"מ', 'Total before VAT'), money(h.subtotal, h.currency)],
+          [vat, money(h.vat_amount, h.currency)],
+          [L('סה"כ', 'Total'), money(h.total, h.currency)],
         ],
-        notes: ['מסמך פנימי: רישום חשבונית שהתקבלה מהספק.'],
+        notes: [
+          L(
+            'מסמך פנימי: רישום חשבונית שהתקבלה מהספק.',
+            'Internal document: record of an invoice received from the vendor.',
+          ),
+        ],
         currency: h.currency,
       };
     },
   },
   'ap.payment': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, money } = x;
       const h = (
         await c.query<{
           doc_no: string;
@@ -701,14 +837,14 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           gross: string;
           withholding: string;
           withholding_rate: string | null;
-          name_he: string;
+          name: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
         }>(
           `select p.doc_no::text, to_char(p.payment_date, 'YYYY-MM-DD') as payment_date, p.currency, p.gross::text,
-                  p.withholding::text, p.withholding_rate::text, v.name_he, v.vat_id, v.address, v.phone, v.email
+                  p.withholding::text, p.withholding_rate::text, ${x.nm('v')} as name, v.vat_id, v.address, v.phone, v.email
              from ap.payment p join ap.vendor v on v.id = p.vendor_id where p.id = $1 and p.company_id = $2`,
           [id, companyId],
         )
@@ -728,16 +864,18 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows;
       const net = Number(h.gross) - Number(h.withholding);
       return {
-        title: 'שובר תשלום לספק',
+        title: L('שובר תשלום לספק', 'Vendor payment voucher'),
         number: h.doc_no,
         date: h.payment_date,
-        meta: h.withholding_rate ? [['שיעור ניכוי במקור', `${Number(h.withholding_rate)}%`]] : [],
-        party: { label: 'לפקודת', name: h.name_he, details: partyDetails(h) },
+        meta: h.withholding_rate
+          ? [[L('שיעור ניכוי במקור', 'Withholding tax rate'), `${Number(h.withholding_rate)}%`]]
+          : [],
+        party: { label: L('לפקודת', 'Pay to'), name: h.name, details: partyDetails(x, h) },
         cols: [
-          { label: 'חשבונית' },
-          { label: 'חשבונית הספק' },
-          { label: 'תאריך' },
-          { label: 'סכום', num: true },
+          { label: L('חשבונית', 'Invoice') },
+          { label: L('חשבונית הספק', 'Vendor invoice') },
+          { label: L('תאריך', 'Date') },
+          { label: L('סכום', 'Amount'), num: true },
         ],
         lines: alloc.map((a) => [
           esc(a.doc_no),
@@ -746,23 +884,23 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           amt(a.amount),
         ]),
         totals: [
-          ['סכום ברוטו', money(h.gross, h.currency)],
+          [L('סכום ברוטו', 'Gross amount'), money(h.gross, h.currency)],
           ...(Number(h.withholding)
-            ? ([['ניכוי מס במקור', money(-Number(h.withholding), h.currency)]] as [
-                string,
-                string,
-              ][])
+            ? ([
+                [L('ניכוי מס במקור', 'Withholding tax'), money(-Number(h.withholding), h.currency)],
+              ] as [string, string][])
             : []),
-          ['סה"כ שולם', money(net, h.currency)],
+          [L('סה"כ שולם', 'Total paid'), money(net, h.currency)],
         ],
         notes: [],
         currency: h.currency,
-        sign: ['הוכן על ידי', 'אושר על ידי'],
+        sign: [L('הוכן על ידי', 'Prepared by'), L('אושר על ידי', 'Approved by')],
       };
     },
   },
   'ledger.journal_entry': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, money } = x;
       const h = (
         await c.query<{
           entry_no: string;
@@ -782,12 +920,12 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       const lines = (
         await c.query<{
           code: string;
-          name_he: string;
+          name: string;
           memo: string | null;
           debit_func: string;
           credit_func: string;
         }>(
-          `select a.code, a.name_he, l.memo, l.debit_func::text, l.credit_func::text
+          `select a.code, ${x.nm('a')} as name, l.memo, l.debit_func::text, l.credit_func::text
              from ledger.journal_line l join ledger.account a on a.id = l.account_id
             where l.entry_id = $1 order by l.line_no`,
           [id],
@@ -795,42 +933,46 @@ const LOADERS: Record<string, Record<string, Loader>> = {
       ).rows;
       const dr = lines.reduce((s, l) => s + Number(l.debit_func), 0);
       const cr = lines.reduce((s, l) => s + Number(l.credit_func), 0);
+      const details = L('פרטים', 'Details');
       return {
-        title: 'פקודת יומן',
+        title: L('פקודת יומן', 'Journal voucher'),
         number: h.entry_no,
         date: h.accounting_date,
         meta: [
-          ['מקור', h.source_module],
-          ...(h.reversal_no ? ([['ביטול לפקודה', h.reversal_no]] as [string, string][]) : []),
-          ...(h.memo ? ([['פרטים', h.memo]] as [string, string][]) : []),
+          [L('מקור', 'Source'), h.source_module],
+          ...(h.reversal_no
+            ? ([[L('ביטול לפקודה', 'Reversal of entry'), h.reversal_no]] as [string, string][])
+            : []),
+          ...(h.memo ? ([[details, h.memo]] as [string, string][]) : []),
         ],
         party: null,
         cols: [
-          { label: 'חשבון' },
-          { label: 'שם החשבון' },
-          { label: 'פרטים' },
-          { label: 'חובה', num: true },
-          { label: 'זכות', num: true },
+          { label: L('חשבון', 'Account') },
+          { label: L('שם החשבון', 'Account name') },
+          { label: details },
+          { label: L('חובה', 'Debit'), num: true },
+          { label: L('זכות', 'Credit'), num: true },
         ],
         lines: lines.map((l) => [
           esc(l.code),
-          esc(l.name_he),
+          esc(l.name),
           esc(l.memo ?? ''),
           Number(l.debit_func) ? amt(l.debit_func) : '',
           Number(l.credit_func) ? amt(l.credit_func) : '',
         ]),
         totals: [
-          ['סה"כ חובה', money(dr, h.functional_currency)],
-          ['סה"כ זכות', money(cr, h.functional_currency)],
+          [L('סה"כ חובה', 'Total debit'), money(dr, h.functional_currency)],
+          [L('סה"כ זכות', 'Total credit'), money(cr, h.functional_currency)],
         ],
         notes: [],
         currency: h.functional_currency,
-        sign: ['רושם', 'מאשר'],
+        sign: [L('רושם', 'Entered by'), L('מאשר', 'Approved by')],
       };
     },
   },
   'sub.contract': {
-    '': async (c, companyId, id) => {
+    '': async (c, companyId, id, x) => {
+      const { L, amt, qty, money } = x;
       const h = (
         await c.query<{
           doc_no: string;
@@ -840,14 +982,14 @@ const LOADERS: Record<string, Record<string, Loader>> = {
           period: string;
           currency: string;
           paused: boolean;
-          name_he: string;
+          customer: string;
           vat_id: string | null;
           address: string | null;
           phone: string | null;
           email: string | null;
         }>(
           `select k.doc_no::text, k.name, to_char(k.start_date, 'YYYY-MM-DD') as start_date, to_char(k.end_date, 'YYYY-MM-DD') as end_date,
-                  k.period, k.currency, k.paused, c.name_he, c.vat_id, c.address, c.phone, c.email
+                  k.period, k.currency, k.paused, ${x.nm('c')} as customer, c.vat_id, c.address, c.phone, c.email
              from sub.contract k join ar.customer c on c.id = k.customer_id where k.id = $1 and k.company_id = $2`,
           [id, companyId],
         )
@@ -871,36 +1013,51 @@ const LOADERS: Record<string, Record<string, Loader>> = {
         .filter((l) => l.kind !== 'usage')
         .reduce((s, l) => s + Number(l.quantity) * Number(l.unit_price), 0);
       return {
-        title: 'הסכם שירות',
+        title: L('הסכם שירות', 'Service agreement'),
         number: h.doc_no,
         date: h.start_date,
         meta: [
-          ['שם ההסכם', h.name],
-          ['חיוב', PERIOD[h.period] ?? h.period],
-          ['תקופה', `${ymd(h.start_date)} – ${h.end_date ? ymd(h.end_date) : 'ללא הגבלה'}`],
-          ...(h.paused ? ([['סטטוס', 'מושהה']] as [string, string][]) : []),
+          [L('שם ההסכם', 'Agreement name'), h.name],
+          [L('חיוב', 'Billing'), pick(x, PERIOD, h.period)],
+          [
+            L('תקופה', 'Term'),
+            `${ymd(h.start_date)} – ${h.end_date ? ymd(h.end_date) : L('ללא הגבלה', 'Open-ended')}`,
+          ],
+          ...(h.paused
+            ? ([[L('סטטוס', 'Status'), L('מושהה', 'Paused')]] as [string, string][])
+            : []),
         ],
-        party: { label: 'לקוח', name: h.name_he, details: partyDetails(h) },
+        party: { label: L('לקוח', 'Customer'), name: h.customer, details: partyDetails(x, h) },
         cols: [
-          { label: 'רכיב' },
-          { label: 'סוג' },
-          { label: 'כמות', num: true },
-          { label: 'מחיר', num: true },
-          { label: 'כלול בחבילה', num: true },
-          { label: 'מחיר חריגה', num: true },
+          { label: L('רכיב', 'Component') },
+          { label: L('סוג', 'Type') },
+          { label: L('כמות', 'Quantity'), num: true },
+          { label: L('מחיר', 'Price'), num: true },
+          { label: L('כלול בחבילה', 'Included'), num: true },
+          { label: L('מחיר חריגה', 'Overage price'), num: true },
         ],
         lines: lines.map((l) => [
           esc(l.description),
-          esc(LINE_KIND[l.kind] ?? l.kind),
+          esc(pick(x, LINE_KIND, l.kind)),
           qty(l.quantity),
           amt(l.unit_price),
           l.included_units ? qty(l.included_units) : '',
           amt(l.overage_price),
         ]),
-        totals: [['חיוב קבוע לתקופה לפני מע"מ', money(perPeriod, h.currency)]],
-        notes: ['חיובי שימוש מחושבים בסוף כל תקופה לפי השימוש בפועל.'],
+        totals: [
+          [
+            L('חיוב קבוע לתקופה לפני מע"מ', 'Fixed charge per period before VAT'),
+            money(perPeriod, h.currency),
+          ],
+        ],
+        notes: [
+          L(
+            'חיובי שימוש מחושבים בסוף כל תקופה לפי השימוש בפועל.',
+            'Usage charges are calculated at the end of each period from actual usage.',
+          ),
+        ],
         currency: h.currency,
-        sign: ['בשם הספק', 'בשם הלקוח'],
+        sign: [L('בשם הספק', 'For the supplier'), L('בשם הלקוח', 'For the customer')],
       };
     },
   },
@@ -1005,6 +1162,7 @@ export const printVariants = (form: string) =>
     label: { he: d.he, en: d.en },
   }));
 
+// Logical sides (start/end) only, so the same sheet lays out right to left and left to right.
 const CSS = `
 :root{--a:#0f766e;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--soft:#f8fafc}
 @page{size:A4;margin:12mm 12mm 14mm}
@@ -1016,8 +1174,8 @@ body{margin:0;font-family:"Heebo","Assistant","Arial",sans-serif;color:var(--ink
 .sheet{position:relative;background:#fff;width:210mm;max-width:calc(100% - 32px);min-height:297mm;margin:24px auto;padding:16mm 15mm 12mm;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06);display:flex;flex-direction:column;overflow:hidden}
 .sheet::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--a)}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:28px}
-.brand{max-width:55%;text-align:left}
-.brand img{display:block;max-height:70px;max-width:220px;object-fit:contain;margin:0 auto 12px 0}
+.brand{max-width:55%;text-align:end}
+.brand img{display:block;max-height:70px;max-width:220px;object-fit:contain;margin-block:0 12px;margin-inline:auto 0}
 .brand .nm{font-size:17px;font-weight:700;letter-spacing:-.01em}
 .brand .dt{color:var(--mut);font-size:11.5px;line-height:1.6}
 .doc{text-align:start}
@@ -1038,7 +1196,7 @@ table{width:100%;border-collapse:collapse}
 thead th{color:var(--mut);font-weight:500;font-size:11px;text-align:start;padding:8px 10px;border-bottom:1.5px solid var(--ink)}
 tbody td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 tbody tr:last-child td{border-bottom:0}
-.n{text-align:left!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.n{text-align:end!important;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{color:var(--mut);text-align:center;padding:18px}
 .sum{display:flex;justify-content:flex-end;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .sum .box{width:300px}
@@ -1086,16 +1244,20 @@ export function renderSheet(
   d: Doc,
   mark: 'original' | 'copy' | null,
   sample = false,
+  lang: Lang = 'he',
 ): string {
+  const { L } = ctx(lang);
   const head = (cols: Doc['cols']) =>
     `<thead><tr>${cols.map((c) => `<th${c.num ? ' class="n"' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead>`;
   const body = (cols: Doc['cols'], lines: string[][]) =>
     lines.length
       ? `<tbody>${lines.map((l) => `<tr>${l.map((x, i) => `<td${cols[i]?.num ? ' class="n"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</tbody>`
-      : `<tbody><tr><td class="empty" colspan="${cols.length}">אין שורות</td></tr></tbody>`;
+      : `<tbody><tr><td class="empty" colspan="${cols.length}">${L('אין שורות', 'No lines')}</td></tr></tbody>`;
   const details = [
-    co.vat_id ? `עוסק מורשה ${esc(co.vat_id)}` : '',
-    co.legal_id && co.legal_id !== co.vat_id ? `ח.פ ${esc(co.legal_id)}` : '',
+    co.vat_id ? `${L('עוסק מורשה', 'Licensed dealer no.')} ${esc(co.vat_id)}` : '',
+    co.legal_id && co.legal_id !== co.vat_id
+      ? `${L('ח.פ', 'Company no.')} ${esc(co.legal_id)}`
+      : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -1105,21 +1267,21 @@ export function renderSheet(
       `<div class="${i === d.totals.length - 1 ? 'g r' : 'r'}"><span>${esc(k)}</span><span>${esc(v)}</span></div>`,
   );
   return `<section class="sheet">
-  ${sample ? '<div class="sample">דוגמה</div>' : ''}
+  ${sample ? `<div class="sample">${L('דוגמה', 'SAMPLE')}</div>` : ''}
   <header>
     <div class="doc">
       <div class="ty">${esc(d.title)}</div>
-      <div class="no">מספר <b>${esc(d.number)}</b> · ${ymd(d.date)}</div>
-      ${mark ? `<div class="mark">${mark === 'copy' ? 'העתק נאמן למקור' : 'מקור'}</div>` : ''}
+      <div class="no">${L('מספר', 'No.')} <b>${esc(d.number)}</b> · ${ymd(d.date)}</div>
+      ${mark ? `<div class="mark">${mark === 'copy' ? L('העתק נאמן למקור', 'True copy of the original') : L('מקור', 'Original')}</div>` : ''}
     </div>
     <div class="brand">
       ${co.logo ? `<img src="${esc(co.logo)}" alt="">` : ''}
-      <div class="nm">${esc(co.name_he)}</div>
+      <div class="nm">${esc(co.name)}</div>
       <div class="dt">${[details, co.address ? esc(co.address) : '', contact].filter(Boolean).join('<br>')}</div>
     </div>
   </header>
   <div class="info"${d.party ? '' : ' style="grid-template-columns:1fr"'}>
-    <dl class="card meta"><dt>תאריך</dt><dd>${ymd(d.date)}</dd>${d.meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}${d.currency ? `<dt>מטבע</dt><dd>${esc(d.currency)}</dd>` : ''}</dl>
+    <dl class="card meta"><dt>${L('תאריך', 'Date')}</dt><dd>${ymd(d.date)}</dd>${d.meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}${d.currency ? `<dt>${L('מטבע', 'Currency')}</dt><dd>${esc(d.currency)}</dd>` : ''}</dl>
     ${
       d.party
         ? `<div class="card party"><div class="k">${esc(d.party.label)}</div><div class="pn">${esc(d.party.name)}</div><div class="pd">${d.party.details.map(esc).join('<br>')}</div></div>`
@@ -1129,21 +1291,27 @@ export function renderSheet(
   <table>${head(d.cols)}${body(d.cols, d.lines)}</table>
   ${(d.sections ?? []).map((s) => `<h3>${esc(s.title)}</h3><table>${head(s.cols)}${body(s.cols, s.lines)}</table>`).join('')}
   ${totals.length ? `<div class="sum"><div class="box">${totals.join('')}</div></div>` : ''}
-  ${d.bank && co.bank_details ? `<div class="bank"><b>פרטים להעברה בנקאית:</b> ${esc(co.bank_details)}</div>` : ''}
+  ${d.bank && co.bank_details ? `<div class="bank"><b>${L('פרטים להעברה בנקאית:', 'Bank transfer details:')}</b> ${esc(co.bank_details)}</div>` : ''}
   ${d.notes.length ? `<div class="notes">${d.notes.map((n) => `<div>${esc(n)}</div>`).join('')}</div>` : ''}
   ${d.sign?.length ? `<div class="sign">${d.sign.map((s) => `<div>${esc(s)}</div>`).join('')}</div>` : ''}
-  <footer><span class="ft">${co.footer ? esc(co.footer) : ''}</span><span>${d.legal ? 'מסמך ממוחשב · ' : ''}הופק ב-ERP4</span></footer>
+  <footer><span class="ft">${co.footer ? esc(co.footer) : ''}</span><span>${d.legal ? L('מסמך ממוחשב · ', 'Computer-generated document · ') : ''}${L('הופק ב-ERP4', 'Produced with ERP4')}</span></footer>
 </section>`;
 }
 
 /** A full HTML page around one or more sheets. */
-export function renderPage(title: string, accent: string, sheets: string[]): string {
+export function renderPage(
+  title: string,
+  accent: string,
+  sheets: string[],
+  lang: Lang = 'he',
+): string {
   const a = /^#[0-9a-fA-F]{6}$/.test(accent) ? accent : '#0f766e';
+  const { L } = ctx(lang);
   return `<!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PRINT_CSP_META}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<html lang="${lang === 'en' ? 'en' : 'he'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PRINT_CSP_META}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>${CSS.replace('--a:#0f766e', `--a:${a}`)}</style></head>
-<body><div class="bar"><button onclick="window.print()">הדפסה / שמירה כ-PDF</button></div>
+<body><div class="bar"><button onclick="window.print()">${L('הדפסה / שמירה כ-PDF', 'Print / Save as PDF')}</button></div>
 ${sheets.join('\n')}
 </body></html>`;
 }
@@ -1157,10 +1325,11 @@ async function printOne(
   id: string,
   userId: string,
   co: Profile,
+  x: Ctx,
 ): Promise<{ sheet: string; title: string } | null> {
   const load = Object.hasOwn(LOADERS, form) ? LOADERS[form]?.[variant] : undefined;
   if (!load || !Object.hasOwn(LOADERS[form] as object, variant)) return null;
-  const doc = await load(c, companyId, id);
+  const doc = await load(c, companyId, id, x);
   if (!doc) return null;
   let mark: 'original' | 'copy' | null = null;
   // One original per document: the first logged print is the original, later ones are copies.
@@ -1175,43 +1344,55 @@ async function printOne(
     'insert into core.print_log (company_id, form, doc_id, copy, printed_by) values ($1,$2,$3,$4,$5)',
     [companyId, form, id, copy, userId],
   );
-  return { sheet: renderSheet(co, doc, mark), title: `${doc.title} ${doc.number}` };
+  return {
+    sheet: renderSheet(co, doc, mark, false, x.lang),
+    title: `${doc.title} ${doc.number}`,
+  };
 }
 
-const SAMPLE: Doc = {
-  title: 'חשבונית מס',
-  number: '10234',
-  date: '2026-11-29',
-  meta: [
-    ['לתשלום עד', '29/12/2026'],
-    ['מספר הקצאה', '123456789'],
-  ],
-  party: {
-    label: 'לכבוד',
-    name: 'לקוח לדוגמה בע"מ',
-    details: ['ח.פ / עוסק 514000000', 'רחוב הדוגמה 1, תל אביב', '03-0000000 · billing@example.com'],
-  },
-  cols: [
-    { label: 'תיאור' },
-    { label: 'כמות', num: true },
-    { label: 'מחיר יחידה', num: true },
-    { label: 'מע"מ', num: true },
-    { label: 'סכום', num: true },
-  ],
-  lines: [
-    ['ייעוץ והטמעה', '10', '450.00', '18%', '4,500.00'],
-    ['רישיון שנתי', '1', '2,400.00', '18%', '2,400.00'],
-  ],
-  totals: [
-    ['סה"כ לפני מע"מ', '6,900.00 ₪'],
-    ['מע"מ', '1,242.00 ₪'],
-    ['סה"כ לתשלום', '8,142.00 ₪'],
-  ],
-  notes: [],
-  currency: 'ILS',
-  legal: true,
-  bank: true,
-};
+/** The settings preview: a sample tax invoice in the given language. */
+export function sampleDoc(lang: Lang): Doc {
+  const { L, money } = ctx(lang);
+  const vat = L('מע"מ', 'VAT');
+  return {
+    title: L('חשבונית מס', 'Tax invoice'),
+    number: '10234',
+    date: '2026-11-29',
+    meta: [
+      [L('לתשלום עד', 'Due date'), '29/12/2026'],
+      [L('מספר הקצאה', 'Allocation number'), '123456789'],
+    ],
+    party: {
+      label: L('לכבוד', 'To'),
+      name: L('לקוח לדוגמה בע"מ', 'Sample Customer Ltd'),
+      details: [
+        `${L('ח.פ / עוסק', 'VAT / Reg. no.')} 514000000`,
+        L('רחוב הדוגמה 1, תל אביב', '1 Example St, Tel Aviv'),
+        '03-0000000 · billing@example.com',
+      ],
+    },
+    cols: [
+      { label: L('תיאור', 'Description') },
+      { label: L('כמות', 'Quantity'), num: true },
+      { label: L('מחיר יחידה', 'Unit price'), num: true },
+      { label: vat, num: true },
+      { label: L('סכום', 'Amount'), num: true },
+    ],
+    lines: [
+      [L('ייעוץ והטמעה', 'Consulting and implementation'), '10', '450.00', '18%', '4,500.00'],
+      [L('רישיון שנתי', 'Annual license'), '1', '2,400.00', '18%', '2,400.00'],
+    ],
+    totals: [
+      [L('סה"כ לפני מע"מ', 'Total before VAT'), money(6900, 'ILS')],
+      [vat, money(1242, 'ILS')],
+      [L('סה"כ לתשלום', 'Total due'), money(8142, 'ILS')],
+    ],
+    notes: [],
+    currency: 'ILS',
+    legal: true,
+    bank: true,
+  };
+}
 
 const LOGO = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
 const optText = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -1219,6 +1400,7 @@ const optText = (max: number) => z.string().trim().max(max).nullable().optional(
 export function registerDocuments(deps: Deps): void {
   const { app, runtime } = deps;
   const companyOf = (q: unknown) => z.uuid().parse((q as { companyId?: string }).companyId);
+  const langOf = (q: unknown) => LANG.parse((q as { lang?: string }).lang);
   /**
    * Printing writes (the print log decides original or copy), so a browser print must come from
    * the app itself (the X-ERP4-CSRF header), never from a link on another site. Tokens may print.
@@ -1231,7 +1413,7 @@ export function registerDocuments(deps: Deps): void {
       ? (LOADERS[form] as Record<string, Loader>)[variant]
       : undefined;
 
-  // One document: GET /v1/print/<form>/<id>?companyId=…&variant=…
+  // One document: GET /v1/print/<form>/<id>?companyId=…&variant=…&lang=he|en
   app.get<{ Params: { form: string; id: string } }>('/v1/print/:form/:id', async (req, reply) => {
     const actor = await deps.actorOf(req, reply);
     if (!actor) return reply;
@@ -1245,23 +1427,24 @@ export function registerDocuments(deps: Deps): void {
       return reply.code(403).send({ error: 'forbidden', message: 'print from the app' });
     const id = z.uuid().parse(req.params.id);
     const companyId = companyOf(req.query);
+    const x = ctx(langOf(req.query));
     if (!inCompany(actor.companyIds, companyId))
       return reply.code(403).send({ error: 'forbidden' });
     const out = await withSession(
       runtime,
       { principalId: actor.userId, companyIds: [companyId] },
       async (c) => {
-        const co = await profile(c, companyId);
+        const co = await profile(c, companyId, x);
         if (!co) return null;
-        const one = await printOne(c, companyId, req.params.form, variant, id, actor.userId, co);
-        return one ? renderPage(one.title, co.accent, [one.sheet]) : null;
+        const one = await printOne(c, companyId, req.params.form, variant, id, actor.userId, co, x);
+        return one ? renderPage(one.title, co.accent, [one.sheet], x.lang) : null;
       },
     );
     if (!out) return reply.code(404).send({ error: 'not_found' });
     return htmlDoc(reply).send(out);
   });
 
-  // A batch by date: GET /v1/print/<form>?companyId=…&from=…&to=…&variant=… (up to 200 documents).
+  // A batch by date: GET /v1/print/<form>?companyId=…&from=…&to=…&variant=…&lang=… (up to 200 documents).
   app.get<{ Params: { form: string } }>('/v1/print/:form', async (req, reply) => {
     const actor = await deps.actorOf(req, reply);
     if (!actor) return reply;
@@ -1275,6 +1458,7 @@ export function registerDocuments(deps: Deps): void {
           .string()
           .regex(/^[a-z]{0,20}$/)
           .default(''),
+        lang: LANG,
       })
       .parse(req.query);
     if (!b || !loaderOf(req.params.form, q.variant))
@@ -1283,11 +1467,12 @@ export function registerDocuments(deps: Deps): void {
       return reply.code(403).send({ error: 'forbidden', message: 'print from the app' });
     if (!inCompany(actor.companyIds, q.companyId))
       return reply.code(403).send({ error: 'forbidden' });
+    const x = ctx(q.lang);
     const out = await withSession(
       runtime,
       { principalId: actor.userId, companyIds: [q.companyId] },
       async (c) => {
-        const co = await profile(c, q.companyId);
+        const co = await profile(c, q.companyId, x);
         if (!co) return null;
         const ids = (
           await c.query<{ id: string }>(
@@ -1305,6 +1490,7 @@ export function registerDocuments(deps: Deps): void {
             r.id,
             actor.userId,
             co,
+            x,
           );
           if (one) sheets.push(one.sheet);
         }
@@ -1314,7 +1500,7 @@ export function registerDocuments(deps: Deps): void {
     if (!out) return reply.code(404).send({ error: 'not_found' });
     if (!out.sheets.length) return reply.code(404).send({ error: 'no_documents' });
     return htmlDoc(reply).send(
-      renderPage(`${req.params.form} ${q.from}–${q.to}`, out.co.accent, out.sheets),
+      renderPage(`${req.params.form} ${q.from}–${q.to}`, out.co.accent, out.sheets, q.lang),
     );
   });
 
@@ -1323,16 +1509,22 @@ export function registerDocuments(deps: Deps): void {
     const actor = await deps.actorOf(req, reply);
     if (!actor) return reply;
     const companyId = companyOf(req.query);
+    const x = ctx(langOf(req.query));
     if (!inCompany(actor.companyIds, companyId))
       return reply.code(403).send({ error: 'forbidden' });
     const co = await withSession(
       runtime,
       { principalId: actor.userId, companyIds: [companyId] },
-      (c) => profile(c, companyId),
+      (c) => profile(c, companyId, x),
     );
     if (!co) return reply.code(404).send({ error: 'not_found' });
     return htmlDoc(reply).send(
-      renderPage('דוגמה', co.accent, [renderSheet(co, SAMPLE, 'original', true)]),
+      renderPage(
+        x.L('דוגמה', 'Sample'),
+        co.accent,
+        [renderSheet(co, sampleDoc(x.lang), 'original', true, x.lang)],
+        x.lang,
+      ),
     );
   });
 

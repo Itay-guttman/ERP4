@@ -1,6 +1,7 @@
 import { withSession } from '@erp4/kernel';
 import { z } from 'zod';
 import { principalOf, runCommand, type Actor, type Deps } from './api-surface.ts';
+import { setupBooks } from './db/provision.ts';
 import { loadSpendDemo } from './demo-spend.ts';
 
 /**
@@ -207,6 +208,9 @@ export async function loadDemoData(
 ): Promise<Record<string, number>> {
   const s = SETS[lang];
   const ago = daysBefore(anchor);
+  // The main name (name_he, which every list and document shows) is in the demo's language; the
+  // other language goes in name_en. An English demo has no Hebrew in it.
+  const main = (he: string, en: string) => (lang === 'he' ? he : en);
   let n = 0;
   const run = async (name: string, body: Record<string, unknown>) => {
     const r = await runCommand(
@@ -221,7 +225,7 @@ export async function loadDemoData(
 
   const wh = await run('inv.createWarehouse', {
     code: 'MAIN',
-    nameHe: s.warehouse[0],
+    nameHe: main(s.warehouse[0], s.warehouse[1]),
     nameEn: s.warehouse[1],
   });
   const items = [];
@@ -229,7 +233,7 @@ export async function loadDemoData(
     items.push({
       ...(await run('inv.createItem', {
         sku,
-        nameHe: he,
+        nameHe: main(he, en),
         nameEn: en,
         kind,
         purchasePrice: cost,
@@ -246,7 +250,7 @@ export async function loadDemoData(
     customers.push(
       await run('ar.createCustomer', {
         code: `C${100 + i}`,
-        nameHe: he,
+        nameHe: main(he, en),
         nameEn: en,
         currency: s.currency,
         termsDays: 30,
@@ -257,7 +261,7 @@ export async function loadDemoData(
     vendors.push(
       await run('ap.createVendor', {
         code: `V${100 + i}`,
-        nameHe: he,
+        nameHe: main(he, en),
         nameEn: en,
         currency: s.currency,
         withholdingStatus: 'exempt',
@@ -445,6 +449,46 @@ export function registerDemo(deps: Deps): void {
    * Loads the demo company's sample data the first time someone opens it. Only in a company
    * marked as a demo, once (claimed in the database), by a person (not an API token).
    */
+  /**
+   * The demo company in the language of the screen: the person's demo company whose sample data is
+   * in that language, made (with its books) the first time they switch. Its data loads on first
+   * visit, like any demo company.
+   */
+  app.post('/v1/demo/language', async (req, reply) => {
+    const actor = await deps.actorOf(req, reply);
+    if (!actor) return reply;
+    const x = z.object({ lang: z.enum(['he', 'en']) }).safeParse(req.body);
+    if (!x.success) return reply.code(400).send({ error: 'bad_request' });
+    if (actor.agent) return reply.code(403).send({ error: 'forbidden' });
+    let made: { company_id: string; created: boolean } | undefined;
+    try {
+      made = await withSession(
+        runtime,
+        { principalId: actor.userId, companyIds: actor.companyIds },
+        async (c) =>
+          (
+            await c.query<{ company_id: string; created: boolean }>(
+              'select * from core.demo_for_lang($1, $2)',
+              [actor.userId, x.data.lang],
+            )
+          ).rows[0],
+      );
+    } catch (err) {
+      if (String((err as Error).message ?? '').startsWith('demo:'))
+        return reply.code(422).send({ error: 'invalid', message: (err as Error).message });
+      throw err;
+    }
+    if (!made) return reply.code(422).send({ error: 'invalid' });
+    // Its books, made with it; or now, if making them failed the first time (no accounts yet).
+    const id = made.company_id;
+    await withSession(runtime, { principalId: actor.userId, companyIds: [id] }, async (c) => {
+      const has = await c.query('select 1 from ledger.account where company_id = $1 limit 1', [id]);
+      if (made.created || !has.rows.length)
+        await setupBooks(c, id, x.data.lang === 'he' ? 'ILS' : 'USD');
+    });
+    return { id: made.company_id, created: made.created };
+  });
+
   app.post('/v1/demo/load', async (req, reply) => {
     const actor = await deps.actorOf(req, reply);
     if (!actor) return reply;
