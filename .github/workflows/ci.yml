@@ -88,10 +88,12 @@ jobs:
           ./scripts/install.sh < /dev/null | tee rerun.log
           ! grep -q 'set_password=' rerun.log
           curl -fsS http://localhost:3000/health
-      - name: The company was created once, with its books
+      - name: The company was created once, with its books, and its demo company once
         run: |
           docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env exec -T db \
-            psql -U erp4 -d erp4 -Atc "select count(*) from core.company" | grep -qx 1
+            psql -U erp4 -d erp4 -Atc "select count(*) from core.company where demo is null" | grep -qx 1
+          docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env exec -T db \
+            psql -U erp4 -d erp4 -Atc "select count(*) from core.company where demo is not null" | grep -qx 1
           docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env exec -T db \
             psql -U erp4 -d erp4 -Atc "select count(*) > 10 from ledger.account" | grep -qx t
       - name: No secret inside the image
