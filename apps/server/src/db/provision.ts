@@ -59,8 +59,8 @@ export async function ensureDemoCompany(
          values ($1,$2,$3,$4,$5,$6) returning id`,
         [
           code,
-          he ? 'חברת הדגמה בע"מ' : 'Demo Company',
-          he ? 'Demo Company Ltd' : 'Demo Company Inc.',
+          he ? 'חברת הדגמה' : 'Demo Company',
+          'Demo Company',
           he ? 'IL' : 'US',
           he ? 'ILS' : 'USD',
           opts.lang,

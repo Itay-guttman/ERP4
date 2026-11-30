@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { command, read } from './finance.ts';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +64,7 @@ import { CompanySwitcher } from './CompanySwitcher.tsx';
 import { NotificationBell } from './NotificationBell.tsx';
 import { useGlobalShortcuts } from './shortcuts.ts';
 import { Mark, Wordmark } from './Logo.tsx';
+import { useEdition } from './edition.ts';
 
 /** Built-in pages, or `mod:<key>` for a module page generated from the server's description. */
 type Page =
@@ -123,7 +124,7 @@ const BUILD_ITEMS: NavItem[] = [
   { key: 'nav.migrate', icon: ArrowRightLeft, page: 'migrate' },
 ];
 
-const ALL: NavItem[] = [
+const ALL_ITEMS: NavItem[] = [
   { key: 'nav.home', icon: HomeIcon, page: 'home' },
   ...ERP_MODULES,
   ...BUILD_ITEMS,
@@ -131,9 +132,30 @@ const ALL: NavItem[] = [
 
 export function App() {
   const { t, i18n } = useTranslation();
+  // An edition (Payables, Procure, Expenses) shows only its own screens.
+  const edition = useEdition();
+  const allowed = (n: NavItem) => !edition.pages || edition.pages.includes(n.page);
+  const ALL = edition.pages
+    ? ALL_ITEMS.filter((n) => n.page !== 'home' && allowed(n)).sort(
+        (a, b) => (edition.pages ?? []).indexOf(a.page) - (edition.pages ?? []).indexOf(b.page),
+      )
+    : ALL_ITEMS;
+  const editionModules = ERP_MODULES.filter(allowed);
+  const editionBuild = BUILD_ITEMS.filter(allowed);
+  useEffect(() => {
+    document.title = edition.name;
+  }, [edition.name]);
   const [page, setPage] = useState<Page>('home');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [active, setActive] = useState<MessageKey>('nav.home');
+  // An edition opens on its own product screen.
+  useEffect(() => {
+    const first = edition.pages ? ALL[0] : undefined;
+    if (first && page === 'home') {
+      setPage(first.page);
+      setActive(first.key);
+    }
+  }, [edition.key]);
   const [openTable, setOpenTable] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const installedApps = useInstalledApps();
@@ -255,7 +277,15 @@ export function App() {
           className={`flex h-7 items-center ${collapsed ? 'justify-center' : 'justify-between px-2'}`}
         >
           <button type="button" onClick={() => go(ALL[0] as NavItem)} aria-label={t('nav.home')}>
-            {collapsed ? <Mark className="h-6 w-6" /> : <Wordmark className="h-[18px] w-[58px]" />}
+            {edition.pages ? (
+              <span className="text-[14px] font-semibold tracking-tight">
+                {collapsed ? edition.name.slice(0, 1) : edition.name}
+              </span>
+            ) : collapsed ? (
+              <Mark className="h-6 w-6" />
+            ) : (
+              <Wordmark className="h-[18px] w-[58px]" />
+            )}
           </button>
           {!collapsed && (
             <button
@@ -270,14 +300,14 @@ export function App() {
         </div>
         <CompanySwitcher collapsed={collapsed} />
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
-          <NavButton item={ALL[0] as NavItem} />
+          {!edition.pages && <NavButton item={ALL[0] as NavItem} />}
           <Section
             title="nav.section.erp"
-            items={ERP_MODULES.filter((m) => !menuHidden.includes(m.key))}
+            items={editionModules.filter((m) => !menuHidden.includes(m.key))}
           />
           <Section
             title="nav.section.build"
-            items={BUILD_ITEMS.filter((m) => !menuHidden.includes(m.key))}
+            items={editionBuild.filter((m) => !menuHidden.includes(m.key))}
           />
           {(installedApps.data ?? []).some((a) => a.manifest.menu.length) && (
             <div className="flex flex-col gap-0.5">
@@ -355,7 +385,7 @@ export function App() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-5 text-[13px]">
-          <span className="text-muted">{t('app.name')}</span>
+          <span className="text-muted">{edition.name}</span>
           <span className="text-subtle">/</span>
           <span className="font-medium">{current ? t(current.key) : ''}</span>
           <span className="ms-auto" />

@@ -4,7 +4,7 @@ import { dirOf, resources, type Locale } from '@erp4/i18n';
 
 const saved = (typeof localStorage !== 'undefined' &&
   localStorage.getItem('erp4.locale')) as Locale | null;
-export const initialLocale: Locale = saved === 'en' ? 'en' : 'he';
+export const initialLocale: Locale = saved === 'he' ? 'he' : 'en';
 
 void i18n.use(initReactI18next).init({
   resources,

@@ -7,6 +7,8 @@ import { KeyRound, Link2, LogOut, ShieldCheck } from 'lucide-react';
 import { loadIdentity, resetIdentity } from './api.ts';
 import { call } from './finance.ts';
 import { Wordmark } from './Logo.tsx';
+import { useEdition } from './edition.ts';
+import { applyLocale } from './i18n.ts';
 import { button, input } from './ui.tsx';
 
 /**
@@ -80,24 +82,51 @@ const ERRORS: Record<string, MessageKey> = {
 };
 
 function Shell({ children }: { children: ReactNode }) {
+  const edition = useEdition();
   return (
     <div className="dot-grid-soft flex min-h-full items-center justify-center bg-ink px-4 py-10 text-fg">
       <div className="w-full max-w-[380px] rounded-2xl border border-line bg-panel p-7 shadow-xl">
         <div className="mb-6 flex justify-center">
-          <Wordmark />
+          {edition.pages ? (
+            <span className="text-xl font-semibold tracking-tight">{edition.name}</span>
+          ) : (
+            <Wordmark />
+          )}
         </div>
         {children}
+        <LangSwitch />
       </div>
     </div>
   );
 }
 
+/** English by default; one click for Hebrew (remembered on this browser). */
+function LangSwitch() {
+  const { i18n } = useTranslation();
+  const he = i18n.language === 'he';
+  return (
+    <div className="mt-4 text-center">
+      <button
+        type="button"
+        onClick={() => applyLocale(he ? 'en' : 'he')}
+        className="text-[11px] text-subtle hover:text-fg"
+      >
+        {he ? 'English' : 'עברית'}
+      </button>
+    </div>
+  );
+}
+
 export function LoginPage({ onDone }: { onDone: () => void }) {
+  const edition = useEdition();
   const { t } = useTranslation();
   const providers = useQuery({
     queryKey: ['auth-providers'],
     queryFn: async () =>
-      (await (await fetch('/v1/auth/providers')).json()) as { providers: PublicProvider[] },
+      (await (await fetch('/v1/auth/providers')).json()) as {
+        providers: PublicProvider[];
+        signup?: boolean;
+      },
   });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -150,7 +179,9 @@ export function LoginPage({ onDone }: { onDone: () => void }) {
     'flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-line bg-ink text-[13px] font-medium hover:bg-hover';
   return (
     <Shell>
-      <h1 className="mb-1 text-center text-lg font-semibold tracking-tight">{t('auth.title')}</h1>
+      <h1 className="mb-1 text-center text-lg font-semibold tracking-tight">
+        {t('auth.title', { name: edition.name })}
+      </h1>
       <p className="mb-6 text-center text-[13px] text-muted">{t('auth.subtitle')}</p>
       <div className="grid gap-2">
         {google && (
@@ -244,7 +275,9 @@ export function LoginPage({ onDone }: { onDone: () => void }) {
         )}
         {note && <div className="text-[12px] text-success">{note}</div>}
       </form>
-      <p className="mt-5 text-center text-[11px] text-subtle">{t('auth.invited')}</p>
+      <p className="mt-5 text-center text-[11px] text-subtle">
+        {t(providers.data?.signup && list.length ? 'auth.signup' : 'auth.invited')}
+      </p>
     </Shell>
   );
 }

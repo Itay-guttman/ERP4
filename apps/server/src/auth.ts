@@ -4,7 +4,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet, type JWTPayload } from 'jose';
-import { open, seal } from '@erp4/kernel';
+import { open, seal, withSession } from '@erp4/kernel';
+import { setupBooks } from './db/provision.ts';
 import type { Actor, Deps } from './api-surface.ts';
 import { guardedFetch } from './integrations.ts';
 
@@ -153,7 +154,11 @@ export const fromOwnPage = (req: FastifyRequest): boolean => {
   if (req.headers['x-erp4-csrf'] !== '1') return false;
   const origin = req.headers.origin;
   return (
-    !origin || origin === new URL(publicUrl()).origin || origin === `http://${req.headers.host}`
+    !origin ||
+    origin === new URL(publicUrl()).origin ||
+    // The page's own address (same origin): the old host name still works after the public URL moves.
+    origin === `http://${req.headers.host}` ||
+    origin === `https://${req.headers.host}`
   );
 };
 
@@ -260,6 +265,8 @@ export function issuerFor(kind: Provider['kind'], issuer: string, tenant: string
   return issuer.replace(/\/$/, '');
 }
 
+/** Anyone may open an account (a demo company of their own) when the installation allows it. */
+export const openSignup = () => process.env['ERP4_OPEN_SIGNUP'] === '1';
 const redirectUri = () => `${publicUrl()}/v1/auth/oidc/callback`;
 
 /**
@@ -274,7 +281,7 @@ export async function verifyIdToken(
   jwks: JSONWebKeySet,
   idToken: string,
   nonce: string,
-): Promise<{ subject: string; email: string | null; emailOk: boolean }> {
+): Promise<{ subject: string; email: string | null; emailOk: boolean; name: string | null }> {
   const { payload } = await jwtVerify(idToken, createLocalJWKSet(jwks), {
     audience: p.client_id,
     clockTolerance: 60,
@@ -284,6 +291,7 @@ export async function verifyIdToken(
     email?: string;
     email_verified?: boolean | string;
     preferred_username?: string;
+    name?: string;
     tid?: string;
     oid?: string;
     hd?: string;
@@ -321,7 +329,12 @@ export async function verifyIdToken(
   // Microsoft: one identity per person in a directory (tid + oid), as Microsoft advises.
   const subject =
     p.kind === 'microsoft' && claims.tid && claims.oid ? `${claims.tid}:${claims.oid}` : claims.sub;
-  return { subject, email: email || null, emailOk };
+  return {
+    subject,
+    email: email || null,
+    emailOk,
+    name: typeof claims.name === 'string' ? claims.name.slice(0, 120) : null,
+  };
 }
 
 export function registerAuth(
@@ -335,13 +348,64 @@ export function registerAuth(
       .send({ error: 'locked', message: 'too many attempts; try again in 15 minutes' });
 
   // Which buttons the login page shows.
+  // Which product this server is (ERP4, or one of its editions), for the login page and menu.
+  app.get('/v1/edition', async () => {
+    const key = process.env['ERP4_EDITION'] ?? 'erp';
+    return {
+      key: ['erp', 'payables', 'procure', 'expenses'].includes(key) ? key : 'erp',
+      name: process.env['ERP4_BRAND_NAME']?.slice(0, 40) || null,
+    };
+  });
+
   app.get('/v1/auth/providers', async () => {
     const r = await asApp(runtime, (c) =>
       c.query<{ id: string; kind: string; label: string; sso: boolean }>(
         'select * from core.auth_providers_public()',
       ),
     );
-    return { providers: r.rows, devAuth: opts.devAuth };
+    return { providers: r.rows, devAuth: opts.devAuth, signup: openSignup() };
+  });
+
+  // A person's own new company (owned by them, with its books). People only: an API token or an
+  // AI agent never creates companies.
+  app.post('/v1/auth/companies', async (req, reply) => {
+    const s = await sessionActor(runtime, req);
+    if (s === 'csrf')
+      return reply.code(403).send({ error: 'forbidden', message: 'missing CSRF header' });
+    if (!s || s === 'invalid') return reply.code(401).send({ error: 'unauthenticated' });
+    const x = z
+      .object({
+        name: z.string().trim().min(1).max(120),
+        country: z.string().regex(/^[A-Z]{2}$/),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        vat: z.string().trim().max(40).optional(),
+      })
+      .parse(req.body);
+    let id: string;
+    try {
+      id = await withSession(
+        runtime,
+        { principalId: s.userId, companyIds: s.companyIds },
+        async (c) =>
+          (
+            await c.query<{ id: string }>('select core.company_create_self($1,$2,$3,$4,$5) as id', [
+              s.userId,
+              x.name,
+              x.country,
+              x.currency,
+              x.vat ?? null,
+            ])
+          ).rows[0]?.id as string,
+      );
+    } catch (err) {
+      const m = String((err as Error).message ?? '');
+      if (m.startsWith('company:')) return reply.code(422).send({ error: 'invalid', message: m });
+      throw err;
+    }
+    await withSession(runtime, { principalId: s.userId, companyIds: [id] }, (c) =>
+      setupBooks(c, id, x.currency),
+    );
+    return { id };
   });
 
   app.post('/v1/auth/login', async (req, reply) => {
@@ -550,7 +614,7 @@ export function registerAuth(
       // Narrowed domains apply to people linked before, too.
       const dom = who.email?.split('@')[1] ?? '';
       if (p.domains.length && !p.domains.includes(dom)) return fail('not_invited');
-      const userId = (
+      let userId = (
         await asApp(runtime, (c) =>
           c.query<{ id: string | null }>('select core.auth_identity_resolve($1,$2,$3,$4) as id', [
             p.id,
@@ -560,6 +624,27 @@ export function registerAuth(
           ]),
         )
       ).rows[0]?.id;
+      // Open sign-up: a verified identity nobody has gets a new person with a demo company of
+      // their own, and nothing else (joining a real company still takes an owner's invitation).
+      if (!userId && openSignup() && who.emailOk && who.email) {
+        const lang = 'en'; // English first: a US demo company; the person switches the app to Hebrew.
+        const made = (
+          await asApp(runtime, (c) =>
+            c.query<{ user_id: string; company_id: string }>(
+              'select * from core.signup_self($1,$2,$3,$4,$5)',
+              [p.id, who.subject, who.email, who.name ?? '', lang],
+            ),
+          )
+        ).rows[0];
+        if (made) {
+          await withSession(
+            runtime,
+            { principalId: made.user_id, companyIds: [made.company_id] },
+            (c) => setupBooks(c, made.company_id, 'USD'),
+          );
+          userId = made.user_id;
+        }
+      }
       await asApp(runtime, (c) =>
         c.query('select core.auth_attempt($1,$2,$3)', [
           who.email ?? '',

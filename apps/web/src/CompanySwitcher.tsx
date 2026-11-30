@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronsUpDown, FlaskConical, Loader2 } from 'lucide-react';
+import { Check, ChevronsUpDown, FlaskConical, Loader2, Plus } from 'lucide-react';
 import { loadIdentity, switchCompany } from './api.ts';
 import { read } from './finance.ts';
 
@@ -21,7 +21,8 @@ interface Company {
 
 export function useCompanies() {
   return useQuery({
-    queryKey: ['companies'],
+    // Not ['companies']: other screens cache the plain list under that key.
+    queryKey: ['companies', 'switcher'],
     queryFn: async () => ({
       list: await read<Company[]>('/v1/core/companies'),
       current: (await loadIdentity()).companyId,
@@ -145,8 +146,96 @@ export function CompanySwitcher({ collapsed }: { collapsed: boolean }) {
               {c.id === current?.id && <Check size={13} className="text-muted" />}
             </button>
           ))}
+          <NewCompany onDone={(id) => switchCompany(id)} />
         </div>
       )}
     </div>
+  );
+}
+
+const COUNTRIES: [string, string, string, string][] = [
+  ['IL', 'ILS', 'ישראל', 'Israel'],
+  ['US', 'USD', 'ארה"ב', 'United States'],
+  ['GB', 'GBP', 'בריטניה', 'United Kingdom'],
+  ['DE', 'EUR', 'גרמניה', 'Germany'],
+  ['FR', 'EUR', 'צרפת', 'France'],
+  ['ES', 'EUR', 'ספרד', 'Spain'],
+  ['NL', 'EUR', 'הולנד', 'Netherlands'],
+  ['CA', 'CAD', 'קנדה', 'Canada'],
+];
+
+/** A company of your own (you own it; its books are set up). */
+function NewCompany({ onDone }: { onDone: (id: string) => void }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [country, setCountry] = useState(i18n.language === 'he' ? 'IL' : 'US');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-1 flex w-full items-center gap-2 rounded-md border-t border-line px-2 py-1.5 text-start text-muted hover:bg-hover hover:text-fg"
+      >
+        <Plus size={14} /> {t('co.new')}
+      </button>
+    );
+  const currency = COUNTRIES.find((c) => c[0] === country)?.[1] ?? 'USD';
+  return (
+    <form
+      className="mt-1 flex flex-col gap-1.5 border-t border-line p-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        setBusy(true);
+        setErr('');
+        void (async () => {
+          try {
+            const r = await fetch('/v1/auth/companies', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ name: name.trim(), country, currency }),
+            });
+            const b = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
+            if (!r.ok || !b.id) throw new Error(b.message ?? t('co.failed'));
+            onDone(b.id);
+          } catch (e2) {
+            setErr((e2 as Error).message || t('co.failed'));
+            setBusy(false);
+          }
+        })();
+      }}
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder={t('co.name')}
+        maxLength={120}
+        className="h-7 rounded-md border border-input bg-transparent px-2 text-[12px]"
+      />
+      <select
+        value={country}
+        onChange={(e) => setCountry(e.target.value)}
+        aria-label={t('co.country')}
+        className="h-7 rounded-md border border-input bg-transparent px-1 text-[12px]"
+      >
+        {COUNTRIES.map(([code, cur, he, en]) => (
+          <option key={code} value={code}>
+            {i18n.language === 'he' ? he : en} · {cur}
+          </option>
+        ))}
+      </select>
+      {err && <div className="text-[11px] text-danger">{err}</div>}
+      <button
+        type="submit"
+        disabled={busy || !name.trim()}
+        className="h-7 rounded-md bg-fg text-[12px] font-medium text-bg disabled:opacity-50"
+      >
+        {busy ? <Loader2 size={12} className="mx-auto animate-spin" /> : t('co.create')}
+      </button>
+    </form>
   );
 }

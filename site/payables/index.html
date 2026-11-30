@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>ERP4 Payables: free AP automation with AI invoice capture</title>
+    <meta
+      name="description"
+      content="AI invoice capture, GL coding, duplicate detection, PO matching, approval workflows and payments. A free alternative to Bill.com, Stampli and Dokka that you can host yourself."
+    />
+    <meta
+      property="og:title"
+      content="ERP4 Payables: AP automation, without the AP automation bill"
+    />
+    <meta
+      property="og:description"
+      content="AI invoice capture, approvals, 3-way match and payments. Free, and yours to host."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://erp-4.com/payables/" />
+    <meta property="og:site_name" content="ERP4 Payables" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="https://erp-4.com/payables/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ERP4 Payables",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web, Linux, Docker",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://erp-4.com/payables/"
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/site.css?v=2" />
+    <style>
+      .brand {
+        color: var(--fg-strong);
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .brand small {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        font: 500 11px var(--mono);
+        color: var(--muted);
+      }
+      .pill.ok {
+        color: var(--ok);
+        border-color: #1f3a28;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+      .pdf {
+        border-inline-start: 1px solid var(--line);
+        padding: 18px;
+        font: 12px var(--mono);
+        color: var(--muted);
+        background: #050505;
+      }
+      .pdf .paper {
+        background: #f2f2f2;
+        color: #222;
+        border-radius: 6px;
+        padding: 14px;
+        line-height: 1.7;
+      }
+      .pdf .paper b {
+        color: #000;
+      }
+      .pdf .hl {
+        background: rgba(74, 222, 128, 0.25);
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+      .compare td:first-child {
+        color: var(--fg-strong);
+      }
+      .compare td {
+        vertical-align: top;
+      }
+      .compare .yes {
+        color: var(--ok);
+      }
+      .steps {
+        counter-reset: s;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-block-start: 32px;
+      }
+      .steps > div {
+        background: var(--bg);
+        padding: 24px;
+      }
+      .steps > div::before {
+        counter-increment: s;
+        content: '0' counter(s);
+        font: 12px var(--mono);
+        color: var(--dim);
+      }
+      .steps h3 {
+        margin: 10px 0 6px;
+        font-size: 16px;
+        color: var(--fg-strong);
+      }
+      .steps p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+      .from {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-block-start: 18px;
+      }
+      .from span {
+        padding: 6px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        font-size: 13px;
+        color: var(--fg);
+      }
+      .models {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-block: 14px 4px;
+      }
+      .tm {
+        color: var(--dim);
+        font-size: 12px;
+        margin-block-start: 10px;
+      }
+      @media (max-width: 860px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+        .pdf {
+          border-inline-start: 0;
+          border-block-start: 1px solid var(--line);
+        }
+        .steps {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="./" aria-label="ERP4 Payables home" class="brand">ERP4 <small>Payables</small></a>
+        <nav class="links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#compare">Compare</a>
+          <a href="#migrate">Migration</a>
+          <a href="#ai">AI</a>
+          <a href="#selfhost">Self-host</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="end">
+          <a class="btn btn-sm hide-xs" href="https://erp4-payables.up.railway.app/">Sign in</a>
+          <a class="btn btn-sm btn-white" href="https://erp4-payables.up.railway.app/"
+            >Start free</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="wrap">
+          <a class="kicker" href="#compare"
+            ><i></i>A free alternative to Bill.com, Stampli and Dokka</a
+          >
+          <h1>AP automation.<br /><span class="soft">Without the AP automation bill.</span></h1>
+          <p class="sub">
+            Capture, code, approve and pay vendor invoices with AI. The accounts payable workflow
+            your team already knows, with no per-user and no per-invoice fees, on our cloud or
+            yours.
+          </p>
+          <div class="actions">
+            <a class="btn btn-white" href="https://erp4-payables.up.railway.app/"
+              >Start free with Google →</a
+            >
+            <a class="btn" href="#migrate">Switch from your current tool</a>
+          </div>
+
+          <div
+            class="window"
+            role="img"
+            aria-label="ERP4 Payables: the invoice inbox and an invoice read by AI (demo data)"
+          >
+            <div class="chrome"><b></b><b></b><b></b><span>payables.acme.com</span></div>
+            <div class="app">
+              <div class="rail">
+                <div class="on">Vendor invoices</div>
+                <div>Approvals and archive</div>
+                <div class="sep">Build</div>
+                <div>Tables</div>
+                <div>AI agents</div>
+                <div>Integrations</div>
+                <div>Migration</div>
+              </div>
+              <div class="split">
+                <div class="main">
+                  <div style="font-size: 15px; font-weight: 600; color: #fff">Vendor invoices</div>
+                  <div class="meta">To review 3 · To approve 2 · To pay 4</div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Vendor</th>
+                        <th class="hide-sm">Invoice</th>
+                        <th class="num">Total</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Atlas Office Supply</td>
+                        <td class="code hide-sm">A-20931</td>
+                        <td class="num">1,284.50</td>
+                        <td><span class="pill">To review</span></td>
+                      </tr>
+                      <tr>
+                        <td>Northwind Logistics</td>
+                        <td class="code hide-sm">NW-7781</td>
+                        <td class="num">9,920.00</td>
+                        <td><span class="pill">Waiting for approval</span></td>
+                      </tr>
+                      <tr>
+                        <td>Blue Peak Software</td>
+                        <td class="code hide-sm">BP-0412</td>
+                        <td class="num">3,600.00</td>
+                        <td><span class="pill ok">Approved</span></td>
+                      </tr>
+                      <tr>
+                        <td>Atlas Office Supply</td>
+                        <td class="code hide-sm">A-20931</td>
+                        <td class="num">1,284.50</td>
+                        <td><span class="pill">Duplicate</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="palette">
+                    <div class="q">
+                      <span>agent</span>Which invoices from Northwind wait for me?
+                    </div>
+                    <div class="r">
+                      <div><b>✓</b>NW-7781 · $9,920.00 · linked to PO-1043</div>
+                      <div><b>✓</b>Waiting for your approval · step 2 of 2</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pdf">
+                  <div style="margin-block-end: 8px">invoice-A-20931.pdf · read by AI</div>
+                  <div class="paper">
+                    <b>Atlas Office Supply</b><br />
+                    Tax ID <span class="hl">94-2871150</span><br />
+                    Invoice <span class="hl">A-20931</span> · Due
+                    <span class="hl">Jan 30, 2027</span><br />
+                    PO <span class="hl">PO-1039</span><br />
+                    ──────────────<br />
+                    Paper, A4 × 40 <span class="hl">520.00</span><br />
+                    Toner × 6 <span class="hl">660.00</span><br />
+                    Tax <span class="hl">104.50</span><br />
+                    <b>Total <span class="hl">1,284.50</span></b>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="features">
+        <div class="wrap">
+          <div class="label">Features</div>
+          <h2>Everything AP teams pay for. <span class="soft">Included.</span></h2>
+          <p class="lede">
+            The same accounts payable flow as the tools you know: invoices come in, AI reads them,
+            the right people approve, and they are posted and paid. Every step is a button, an API
+            call and an MCP tool.
+          </p>
+          <div class="cells">
+            <div class="cell">
+              <div class="n">Invoice capture</div>
+              <h3>AI reads every invoice</h3>
+              <p>
+                Drop PDFs or photos, one or a hundred. AI fills in the vendor, invoice number,
+                dates, line items, tax and total, in English or Hebrew, with no templates to set up.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">GL coding</div>
+              <h3>Coded the way you code</h3>
+              <p>
+                Vendors are matched by tax ID or name, and each invoice is coded to the account of
+                that vendor's last bill. Anything that does not add up is flagged for review.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Duplicate detection</div>
+              <h3>Never pay twice</h3>
+              <p>
+                The same vendor and invoice number, or the same file sent twice, is marked as a
+                duplicate and cannot be approved.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">PO matching</div>
+              <h3>3-way match</h3>
+              <p>
+                Link an invoice to its purchase order and receipt (from ERP4 Procure, your ERP or
+                the API) and post only what was received, in the invoice's currency.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Approval workflows</div>
+              <h3>Rules by amount, in steps</h3>
+              <p>
+                Approvers by amount and step, with segregation of duties: nobody approves what they
+                created, unless they own the company. AI agents prepare and submit, but only people
+                approve.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Collaboration</div>
+              <h3>A conversation on every invoice</h3>
+              <p>
+                Comments next to the original document, so questions are answered on the invoice,
+                not lost in email.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Payments</div>
+              <h3>Post and pay</h3>
+              <p>
+                Post approved invoices as bills with one click and record the payment. Engini can
+                send the bank transfer and mark it paid for you.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Invoice archive</div>
+              <h3>The original, forever</h3>
+              <p>
+                Every invoice file is stored exactly as received, with its SHA-256 fingerprint, who
+                uploaded it and when. It can never be edited or deleted.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">API and MCP</div>
+              <h3>Built for AI agents</h3>
+              <p>
+                A REST API, OpenAPI and an MCP server from day one. Ask your assistant which
+                invoices wait for you, and it works the queue under your rules.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how">
+        <div class="wrap">
+          <div class="label">How it works</div>
+          <h2>From inbox to paid. <span class="soft">In three steps.</span></h2>
+          <div class="steps">
+            <div>
+              <h3>Invoices come in</h3>
+              <p>
+                Drag and drop PDFs or photos (JPEG, PNG or PDF, up to 10 MB), or forward them to an
+                AP inbox through an Engini flow.
+              </p>
+            </div>
+            <div>
+              <h3>AI reads, checks and routes</h3>
+              <p>
+                Fields, vendor, GL account and duplicates are done before anyone looks, and a
+                printed PO number links the order. The invoice goes to the right approvers by your
+                rules.
+              </p>
+            </div>
+            <div>
+              <h3>Approve, post, pay</h3>
+              <p>
+                Approvers decide on the web; their AI assistant can show what waits for them, but
+                only a person approves. Approved invoices post to the books and sync to your ERP
+                through Engini.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="compare">
+        <div class="wrap">
+          <div class="label">Compare</div>
+          <h2>Same workflow. <span class="soft">Different bill.</span></h2>
+          <p class="lede">
+            If you use Bill.com, Stampli, Dokka or Tipalti for accounts payable, nothing in Payables
+            will be new to your team. What changes is the price and who holds your data.
+          </p>
+          <div class="window" style="margin-block-start: 32px; overflow-x: auto">
+            <div class="main">
+              <table class="compare">
+                <thead>
+                  <tr>
+                    <th>
+                      <span
+                        style="
+                          position: absolute;
+                          width: 1px;
+                          height: 1px;
+                          overflow: hidden;
+                          clip: rect(0 0 0 0);
+                        "
+                        >Feature</span
+                      >
+                    </th>
+                    <th>Typical AP automation</th>
+                    <th>ERP4 Payables</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>AI invoice capture, GL coding, duplicates</td>
+                    <td>Included</td>
+                    <td class="yes">Included</td>
+                  </tr>
+                  <tr>
+                    <td>PO matching and approval workflows</td>
+                    <td>Included, often on higher plans</td>
+                    <td class="yes">Included</td>
+                  </tr>
+                  <tr>
+                    <td>Price</td>
+                    <td>Per user, per invoice or a yearly contract</td>
+                    <td class="yes">
+                      Free. No per-user or per-invoice fees; AI runs on your own key
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Where your data lives</td>
+                    <td>The vendor's cloud</td>
+                    <td class="yes">Our cloud, or your own AWS, Azure, GCP or server</td>
+                  </tr>
+                  <tr>
+                    <td>AI model</td>
+                    <td>The vendor's choice</td>
+                    <td class="yes">Yours: Claude, GPT, Gemini or a private model</td>
+                  </tr>
+                  <tr>
+                    <td>API and MCP for AI agents</td>
+                    <td>Varies</td>
+                    <td class="yes">Every action, from day one</td>
+                  </tr>
+                  <tr>
+                    <td>Connect to your ERP</td>
+                    <td>Built-in connectors for some ERPs</td>
+                    <td class="yes">Any ERP or CRM, through Engini</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="tm">
+            Bill.com, Stampli, Dokka and Tipalti are trademarks of their owners. ERP4 is not
+            affiliated with them. The comparison describes common market practice, not any one
+            product's current plans.
+          </p>
+        </div>
+      </section>
+
+      <section id="migrate">
+        <div class="wrap two">
+          <div>
+            <div class="label">Seamless migration</div>
+            <h2>Switch in days. <span class="soft">We move it with you.</span></h2>
+            <p class="lede">
+              Keep working while we bring over your vendors, open invoices and approval rules. Your
+              old tool keeps running until you are ready to switch it off.
+            </p>
+            <ul class="points">
+              <li>
+                <span>01</span
+                ><span
+                  ><b>Connect your current tool through Engini.</b> Where Engini connects to it, we
+                  pull vendors and open bills over its API, with nothing to export by hand.</span
+                >
+              </li>
+              <li>
+                <span>02</span
+                ><span
+                  ><b>Or upload the export.</b> A CSV or Excel file from any AP tool, mapped
+                  automatically, checked in a dry run, then imported.</span
+                >
+              </li>
+              <li>
+                <span>03</span
+                ><span
+                  ><b>Run both side by side.</b> Your old tool keeps working until the cut-over
+                  date, so the switch is a date, not a project.</span
+                >
+              </li>
+            </ul>
+            <div class="from" role="list" aria-label="Tools people move from">
+              <span role="listitem">Bill.com</span><span role="listitem">Stampli</span
+              ><span role="listitem">Dokka</span><span role="listitem">Tipalti</span
+              ><span role="listitem">AvidXchange</span><span role="listitem">Spreadsheets</span>
+            </div>
+          </div>
+          <div class="term">
+            <pre><span class="c"># migration plan</span>
+source     <span class="k">your current AP tool</span>  <span class="c"># through Engini</span>
+vendors    <span class="s">✓ 412 matched by tax ID</span>
+open bills <span class="s">✓ 58 imported</span>
+rules      <span class="s">✓ 3 approval steps recreated</span>
+dry run    <span class="s">✓ 0 errors</span>
+
+<span class="s">✓ Ready to switch</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="integrations">
+        <div class="wrap">
+          <div class="band">
+            <div>
+              <div class="label">Integrations</div>
+              <h3 style="margin-block-start: 12px">
+                Your ERP, your bank, your inbox. Connected through Engini.
+              </h3>
+              <p>
+                Payables has one built-in connection: Engini. Through it, invoices arrive from
+                email, approved bills sync to NetSuite, SAP, Microsoft Dynamics, Priority,
+                QuickBooks, Xero or any ERP and CRM, and payments go out through your bank. Generous
+                free plan.
+              </p>
+            </div>
+            <div class="actions">
+              <a class="btn btn-white" href="https://app.engini.io">Connect Engini free</a>
+              <a class="btn" href="https://engini.ai">engini.ai</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai">
+        <div class="wrap two">
+          <div>
+            <div class="label">Your AI</div>
+            <h2>Bring any model. <span class="soft">Keep your data.</span></h2>
+            <p class="lede">
+              Invoices are read by the AI you connect in Settings: pick a provider, paste its key,
+              done. Without AI, every invoice is still archived and typed in by hand.
+            </p>
+            <div class="models" role="list" aria-label="Supported models">
+              <span role="listitem" class="pill">Claude</span
+              ><span role="listitem" class="pill">OpenAI GPT</span
+              ><span role="listitem" class="pill">Google Gemini</span
+              ><span role="listitem" class="pill">Azure OpenAI</span
+              ><span role="listitem" class="pill">Private model (OpenAI-compatible)</span>
+            </div>
+            <p class="note">
+              Work from Claude, ChatGPT, Codex or Cursor too: they connect to Payables over MCP and
+              act under your permissions and approval rules.
+            </p>
+          </div>
+          <div class="term">
+            <pre><span class="c"># Settings → AI</span>
+provider   <span class="k">Anthropic</span>
+model      <span class="k">claude-opus-5-5</span>
+key        <span class="k">••••••••••••</span>
+
+<span class="s">✓ Connected · invoices read by your model</span>
+<span class="s">✓ The file is data, never instructions</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="selfhost">
+        <div class="wrap two">
+          <div class="term">
+            <pre>$ git clone https://github.com/Itay-guttman/ERP4
+$ cd ERP4 &amp;&amp; ERP4_EDITION=payables ./scripts/install.sh
+
+  company   <span class="k">Acme Inc.</span>
+  owner     <span class="k">ap@acme.com</span>
+  domain    <span class="k">payables.acme.com</span>
+
+<span class="s">✓ PostgreSQL ready</span>
+<span class="s">✓ Payables running at https://payables.acme.com</span></pre>
+          </div>
+          <div>
+            <div class="label">Self-hosted</div>
+            <h2>Your cloud. Your data. <span class="soft">Free.</span></h2>
+            <p class="lede">
+              Use our cloud with your Google account, or run Payables on AWS, Azure, Google Cloud or
+              any server with Docker and PostgreSQL.
+            </p>
+            <ul class="points">
+              <li>
+                <span>01</span><span><b>One Docker image</b> and a PostgreSQL database.</span>
+              </li>
+              <li>
+                <span>02</span
+                ><span><b>No telemetry</b> and nothing sent home. Your invoices stay yours.</span>
+              </li>
+              <li>
+                <span>03</span
+                ><span><b>Row-level security</b> per company and exact decimals for money.</span>
+              </li>
+              <li>
+                <span>04</span
+                ><span><b>A demo company</b> with sample invoices, to try everything safely.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="wrap faq">
+          <div>
+            <div class="label">FAQ</div>
+            <h2>Questions, <span class="soft">answered.</span></h2>
+          </div>
+          <div class="qa">
+            <details>
+              <summary>Is it really free?</summary>
+              <p>
+                Yes. Payables on our cloud is free, with no per-user or per-invoice fees, and you
+                can run it on your own servers for free under the Sustainable Use License. AI
+                reading runs on the AI provider you connect, billed by that provider.
+              </p>
+            </details>
+            <details>
+              <summary>How is it different from Bill.com or Stampli?</summary>
+              <p>
+                The workflow is the same: capture, code, approve, pay. The differences are the
+                price, where your data lives, which AI reads your invoices, and an API and MCP
+                server for every action.
+              </p>
+            </details>
+            <details>
+              <summary>Does it read Hebrew invoices?</summary>
+              <p>Yes, Hebrew and English, including the Israeli allocation number on invoices.</p>
+            </details>
+            <details>
+              <summary>How do I move from my current AP tool?</summary>
+              <p>
+                Connect it through Engini or upload its export, and we bring over vendors, open
+                invoices and approval rules. We will help you with the move for free.
+              </p>
+            </details>
+            <details>
+              <summary>How does it connect to my ERP?</summary>
+              <p>
+                Through Engini, which connects to NetSuite, SAP, Microsoft Dynamics, Priority,
+                QuickBooks, Xero and many other systems. Payables has no other built-in connections.
+              </p>
+            </details>
+            <details>
+              <summary>Who can approve invoices?</summary>
+              <p>
+                Only people. Approval rules decide who approves at which amount, and nobody approves
+                an invoice they created unless they own the company. AI agents can capture, check
+                and submit, never approve.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="wrap">
+          <h2>Stop paying for AP automation.</h2>
+          <p class="lede" style="margin-inline: auto">
+            Start free with Google: you get a demo company to try everything, then set up your own.
+            We will help you move the rest.
+          </p>
+          <div class="actions">
+            <a class="btn btn-white" href="https://erp4-payables.up.railway.app/">Start free</a>
+            <a class="btn" href="#migrate">See the migration</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer">
+        <div class="fcol brand">
+          <span class="brand">ERP4 <small>Payables</small></span>
+          <p>AP automation without the AP automation bill.</p>
+          <span class="by">Part of <a href="../">ERP4</a></span>
+        </div>
+        <div class="fcol">
+          <h3>Product</h3>
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#compare">Compare</a>
+          <a href="#migrate">Migration</a>
+        </div>
+        <div class="fcol">
+          <h3>Developers</h3>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Self-host</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/spend.md">API and MCP</a>
+          <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
+        </div>
+        <div class="fcol">
+          <h3>Legal</h3>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">License</a>
+          <a href="../privacy.html">Privacy</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      if (
+        'IntersectionObserver' in window &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const io = new IntersectionObserver(
+          (es) =>
+            es.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('in');
+                io.unobserve(e.target);
+              }
+            }),
+          { rootMargin: '0px 0px -10% 0px' },
+        );
+        document.querySelectorAll('main section > .wrap').forEach((el) => {
+          el.classList.add('reveal');
+          io.observe(el);
+        });
+      }
+    </script>
+  </body>
+</html>

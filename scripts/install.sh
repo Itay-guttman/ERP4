@@ -62,6 +62,8 @@ if [ ! -f "$ENV" ]; then
     echo "ERP4_PUBLIC_URL=$(quote "$PUBLIC")"
     echo "ERP4_DOMAIN=$(quote "$DOMAIN")"
     echo "ERP4_TRUST_PROXY=$(quote "$PROXY")"
+    # One product of ERP4 (payables, procure, expenses), or all of ERP4 when empty.
+    echo "ERP4_EDITION=$(quote "${ERP4_EDITION:-}")"
   } > "$ENV"
   {
     echo "SETUP_COMPANY=$(quote "$COMPANY")"

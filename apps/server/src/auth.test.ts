@@ -40,7 +40,7 @@ describe('ID tokens and passwords', async () => {
       await sign({ email: 'Ceo@Acme.com' }),
       'n',
     );
-    expect(r).toEqual({ subject: 't1:o1', email: 'ceo@acme.com', emailOk: false });
+    expect(r).toEqual({ subject: 't1:o1', email: 'ceo@acme.com', emailOk: false, name: null });
     const v = await verifyIdToken(
       ms('organizations'),
       disc,

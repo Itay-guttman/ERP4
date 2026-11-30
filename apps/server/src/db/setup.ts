@@ -81,15 +81,16 @@ try {
   if (!existing) await setupBooks(c, companyId, currency);
   // The demo company with sample data, in the owner's language: with a new company (setup runs
   // on every boot of a managed host, so an existing installation gets one only with --demo).
-  // Off with --no-demo or ERP4_SETUP_DEMO=0.
+  // Off with --no-demo or ERP4_SETUP_DEMO=0; ERP4_SETUP_DEMO=1 adds it to an existing installation too.
   const demo =
     !process.argv.includes('--no-demo') &&
     process.env['ERP4_SETUP_DEMO'] !== '0' &&
-    (!existing || process.argv.includes('--demo'));
+    (!existing || process.argv.includes('--demo') || process.env['ERP4_SETUP_DEMO'] === '1');
   if (demo)
     await ensureDemoCompany(c, {
       realCode: code,
-      lang: arg('lang') === 'en' || (arg('lang') !== 'he' && country !== 'IL') ? 'en' : 'he',
+      // English first, everywhere; --lang he for a Hebrew demo company.
+      lang: (arg('lang') ?? process.env['ERP4_SETUP_LANG']) === 'he' ? 'he' : 'en',
       ownerUserId: userId,
       ownerRoleId: owner,
     });
