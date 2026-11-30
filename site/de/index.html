@@ -23,6 +23,14 @@
       name="twitter:description"
       content="Ein KI-natives ERP auf deinem eigenen Server. Deine Datenbank, deine KI, deine Regeln."
     />
+    <meta property="og:image" content="https://www.erp-4.com/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ERP4: an AI agent builds a screen from one sentence and waits for approval"
+    />
+    <meta name="twitter:image" content="https://www.erp-4.com/assets/og.png" />
     <meta name="theme-color" content="#000000" />
     <script type="application/ld+json">
       {
@@ -47,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../assets/site.css?v=3" />
+    <link rel="stylesheet" href="../assets/site.css?v=4" />
   </head>
   <body>
     <header>
@@ -55,7 +63,6 @@
         <a href="../" aria-label="ERP4 Startseite"><span class="wordmark"></span></a>
         <nav class="links" aria-label="Hauptmenü">
           <a href="#product">Produkt</a>
-          <a href="#boards">Boards</a>
           <a href="#spend">Ausgaben</a>
           <a href="#tour">Rundgang</a>
           <a href="#apps">Apps</a>
@@ -86,11 +93,7 @@
               ><a href="../he/" hreflang="he" lang="he">עברית</a>
             </div>
           </details>
-          <a
-            class="btn btn-sm hide-xs"
-            href="https://app.erp-4.com/"
-            >Anmelden</a
-          >
+          <a class="btn btn-sm hide-xs" href="https://app.erp-4.com/">Anmelden</a>
           <a class="btn btn-sm btn-white" href="https://github.com/Itay-guttman/ERP4">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path
@@ -129,74 +132,129 @@
             </div>
           </div>
 
-          <div class="window" aria-label="ERP4, eine Summen- und Saldenliste und ein Agentenbefehl (Demodaten)">
-            <div class="chrome"><b></b><b></b><b></b><span>erp.acme.com</span></div>
-            <div class="app">
+          <div
+            class="window live"
+            id="live"
+            role="img"
+            aria-label="ERP4: Ein KI-Agent baut aus einem Satz einen Lieferanten-Bildschirm und wartet auf Freigabe (Demodaten)"
+          >
+            <div class="chrome">
+              <b></b><b></b><b></b><span>app.erp-4.com</span><i class="rec">live</i>
+            </div>
+            <div class="app" aria-hidden="true">
               <div class="rail">
-                <div>Start</div>
-                <div class="sep">Buchhaltung</div>
-                <div class="on">Summen- und Saldenliste</div>
-                <div>Journal</div>
-                <div>Rechnungen</div>
-                <div>Eingangsrechnungen</div>
-                <div class="sep">Betrieb</div>
+                <div class="co"><i></i>Demo-Firma</div>
+                <div class="on">Start</div>
+                <div class="sep">Module</div>
+                <div>Finanzen</div>
+                <div>Einkauf</div>
+                <div>Lieferantenrechnungen</div>
+                <div>Spesen</div>
+                <div>Freigaben und Archiv</div>
                 <div>Lager</div>
-                <div>Projekte</div>
-                <div>KI-Agenten</div>
+                <div>Vertrieb</div>
+                <div>Fertigung</div>
+                <div>CRM</div>
+                <div class="added">Lieferanten <em>neu</em></div>
               </div>
-              <div class="main">
-                <h4>Summen- und Saldenliste</h4>
-                <div class="meta">Acme Ltd · Stand 31.12.2026 · USD</div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Konto</th>
-                      <th class="hide-sm">Nr.</th>
-                      <th class="num">Soll</th>
-                      <th class="num">Haben</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Bank</td>
-                      <td class="code hide-sm">1100</td>
-                      <td class="num">482,910.00</td>
-                      <td class="num">—</td>
-                    </tr>
-                    <tr>
-                      <td>Forderungen</td>
-                      <td class="code hide-sm">1300</td>
-                      <td class="num">126,400.00</td>
-                      <td class="num">—</td>
-                    </tr>
-                    <tr>
-                      <td>Lager</td>
-                      <td class="code hide-sm">1400</td>
-                      <td class="num">88,250.00</td>
-                      <td class="num">—</td>
-                    </tr>
-                    <tr>
-                      <td>Verbindlichkeiten</td>
-                      <td class="code hide-sm">2100</td>
-                      <td class="num">—</td>
-                      <td class="num">71,380.00</td>
-                    </tr>
-                    <tr>
-                      <td>Umsatzerlöse</td>
-                      <td class="code hide-sm">4100</td>
-                      <td class="num">—</td>
-                      <td class="num">926,180.00</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div class="palette">
-                  <div class="q"><span>agent</span>Rechnung an Globex über 12 Lizenzen, 30 Tage netto</div>
-                  <div class="r">
-                    <div><b>✓</b>Entwurf INV-2026-0418 · >4,400.00</div>
-                    <div><b>✓</b>Gegen die ERP-Regeln geprüft · wartet auf Freigabe</div>
+              <div class="main stage">
+                <div class="scene boot">
+                  <div class="term">
+                    <div class="cmdl">$ ./ERP4/scripts/install.sh</div>
+                    <div><b>✓</b>postgres ready · row-level security on</div>
+                    <div><b>✓</b>76 migrations applied · 33 schemas</div>
+                    <div><b>✓</b>ledger online · posted entries never change</div>
+                    <div><b>✓</b>MCP server, REST API and SDK ready</div>
+                    <div><b>✓</b>demo company seeded</div>
+                    <div class="up">→ app.erp-4.com is up</div>
                   </div>
                 </div>
+                <div class="scene home">
+                  <div class="orb"></div>
+                  <h4 class="ask">Woran möchten Sie heute arbeiten?</h4>
+                  <div class="prompt">
+                    <span class="typed">Ein Lieferanten-Bildschirm mit Bestellungen und Positionen</span
+                    ><span class="caret"></span><span class="send">↑</span>
+                  </div>
+                  <div class="runs">
+                    <div>
+                      <i></i>Schema gelesen <code>ap.vendor · purch.po · purch.po_line</code>
+                    </div>
+                    <div><i></i>Bildschirm geplant <code>Vendors › Orders › Lines</code></div>
+                    <div><i></i>Gegen die ERP-Regeln geprüft <code>0 issues</code></div>
+                    <div class="wait">
+                      <i></i><span class="w1">Wartet auf Ihre Freigabe</span
+                      ><span class="w2">Freigegeben · wird gebaut</span
+                      ><span class="approve">Genehmigen</span>
+                    </div>
+                  </div>
+                  <div class="assure">In Ihren Büchern ändert sich nichts, bis Sie freigeben</div>
+                  <div class="kpis">
+                    <div><span>Umsatz diesen Monat</span><b data-n="17410">17,410</b></div>
+                    <div><span>Offene Bestellungen</span><b data-n="6560">6,560</b></div>
+                    <div><span>Lagerwert</span><b data-n="28970">28,970</b></div>
+                  </div>
+                </div>
+                <div class="scene built">
+                  <div class="crumbs">
+                    <span>Lieferanten</span><i>›</i><span>Acme Supplies</span><i>›</i
+                    ><b>PO-2026-0412</b>
+                  </div>
+                  <div class="vtabs">
+                    <span class="on">Bestellungen <em>4</em></span
+                    ><span>Rechnungen <em>3</em></span
+                    ><span>Zahlungen <em>2</em></span>
+                  </div>
+                  <div class="rows">
+                    <div class="r h">
+                      <span>Auftrag</span><span>Datum</span><span>Status</span><span>Summe</span>
+                    </div>
+                    <div class="r sel">
+                      <span>PO-2026-0412</span><span>1. Dez.</span><span class="pill">Freigegeben</span
+                      ><span>4.450,00</span>
+                    </div>
+                    <div class="r">
+                      <span>PO-2026-0407</span><span>24. Nov.</span><span class="pill">Eingegangen</span
+                      ><span>1.800,00</span>
+                    </div>
+                    <div class="r">
+                      <span>PO-2026-0398</span><span>Nov 12</span><span class="pill">Berechnet</span
+                      ><span>2,310.00</span>
+                    </div>
+                    <div class="r">
+                      <span>PO-2026-0391</span><span>Nov 3</span><span class="pill">Bezahlt</span
+                      ><span>960.00</span>
+                    </div>
+                  </div>
+                  <div class="lines">
+                    <div class="r h">
+                      <span>Position</span><span>Menge</span><span>Preis</span><span>Betrag</span>
+                    </div>
+                    <div class="r">
+                      <span>ESP-100 Espressomaschine</span><span>1</span><span>2.690,00</span
+                      ><span>2.690,00</span>
+                    </div>
+                    <div class="r">
+                      <span>CUP-1000 Pappbecher</span><span>8</span><span>220,00</span
+                      ><span>1,760.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pointer"></div>
               </div>
+            </div>
+          </div>
+          <div class="ticker" aria-hidden="true">
+            <div>
+              <span>Open Source</span><span>Selbst gehostet</span><span>PostgreSQL</span
+              ><span>Row-Level Security</span><span>Doppelte Buchführung</span><span>MCP-Server</span
+              ><span>REST-API</span><span>TypeScript-SDK</span><span>Eigenes Modell nutzen</span
+              ><span>Freigabe vor jeder Buchung</span>
+
+              <span>Open Source</span><span>Selbst gehostet</span><span>PostgreSQL</span
+              ><span>Row-Level Security</span><span>Doppelte Buchführung</span><span>MCP-Server</span
+              ><span>REST-API</span><span>TypeScript-SDK</span><span>Eigenes Modell nutzen</span
+              ><span>Freigabe vor jeder Buchung</span>
             </div>
           </div>
         </div>
@@ -244,94 +302,6 @@
                 Beschreibe eine Maske, ein Feld oder eine Tabelle, und ERP4 baut sie. Nichts berührt deine Bücher, bevor du zustimmst.
               </p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="boards">
-        <div class="wrap">
-          <div class="label">Boards und Bildschirme</div>
-          <h2>Arbeiten wie in monday. <span class="soft">Eintauchen wie in Priority.</span></h2>
-          <p class="lede">
-            Boards, die Ihr Team gern nutzt, auf den Daten, denen Ihre Buchhaltung vertraut. Jeder Bildschirm öffnet die Datensätze darunter, so tief wie Ihre Daten reichen.
-          </p>
-          <div class="duo">
-            <figure class="mock" aria-label="Ein Board mit Gruppen, Verantwortlichen, Status und Unterelementen">
-              <div class="mock-head">
-                <b>Neueröffnung der Filiale</b><span class="tag">Aktiv</span> <span class="grow"></span
-                ><span class="ghost">+ Neues Element</span>
-              </div>
-              <div class="grp">
-                <div class="grp-name">Diese Woche</div>
-                <div class="brow bh">
-                  <span>Element</span><span>Verantwortlich</span><span>Status</span><span>Fällig</span>
-                </div>
-                <div class="brow">
-                  <span>Mietvertrag unterschreiben</span><span class="av a1">EJ</span
-                  ><span class="st done">Erledigt</span><span>2. Dez.</span>
-                </div>
-                <div class="brow">
-                  <span><i class="chev">&#8250;</i>Espressomaschinen bestellen <em>3</em></span
-                  ><span class="av a2">MS</span><span class="st work">In Arbeit</span
-                  ><span>5. Dez.</span>
-                </div>
-                <div class="brow subrow">
-                  <span>Drei Angebote einholen</span><span class="av a3">SD</span
-                  ><span class="st done">Erledigt</span><span>3. Dez.</span>
-                </div>
-                <div class="brow">
-                  <span>Regale montieren</span><span class="av a4">DM</span
-                  ><span class="st stuck">Blockiert</span><span>9. Dez.</span>
-                </div>
-                <div class="brow add"><span>+ Element hinzufügen</span></div>
-                <div class="sumbar">
-                  <i style="flex: 2" class="done"></i><i style="flex: 1" class="work"></i
-                  ><i style="flex: 1" class="stuck"></i>
-                </div>
-              </div>
-              <figcaption>
-                Elemente direkt in der Tabelle anlegen, Spalten jedes Typs aus der Kopfzeile, Verantwortliche, Status mit eigenen Labels, Unterelemente und Rückgängig.
-              </figcaption>
-            </figure>
-            <figure
-              class="mock"
-              aria-label="Ein Kunde mit seinen Aufträgen und ein Auftrag mit seinen Positionen"
-            >
-              <div class="crumbs">
-                <span>Kunde: <b>Golden Gate Bakery</b></span
-                ><i>&#8250;</i><span>Auftrag: <b>#1042</b></span
-                ><i>&#8250;</i><b>Positionen</b>
-              </div>
-              <div class="tabs">
-                <span class="on">Aufträge <em>4</em></span
-                ><span>Rechnungen <em>3</em></span
-                ><span>Zahlungseingänge <em>2</em></span
-                ><span>Aktivitäten <em>0</em></span>
-              </div>
-              <div class="lvl">
-                <div class="brow bh"><span>Auftrag</span><span>Datum</span><span>Summe</span></div>
-                <div class="brow sel">
-                  <span>#1042</span><span>1. Dez.</span><span>4.450,00</span>
-                </div>
-                <div class="brow"><span>#1037</span><span>24. Nov.</span><span>1.800,00</span></div>
-                <div class="lvl inner">
-                  <div class="tabs">
-                    <span class="on">Positionen <em>2</em></span
-                    ><span>Lieferungen <em>1</em></span>
-                  </div>
-                  <div class="brow bh"><span>Element</span><span>Menge</span><span>Preis</span></div>
-                  <div class="brow">
-                    <span>ESP-100 Espressomaschine</span><span>1</span><span>2.690,00</span>
-                  </div>
-                  <div class="brow">
-                    <span>CUP-1000 Pappbecher</span><span>8</span><span>220,00</span>
-                  </div>
-                </div>
-              </div>
-              <figcaption>
-                Eltern-, Kind- und Enkelbildschirme mit Anzahl auf jedem Reiter. Jedes Unternehmen wählt, welche Unterbildschirme erscheinen und in welcher Reihenfolge.
-              </figcaption>
-            </figure>
           </div>
         </div>
       </section>
@@ -629,7 +599,7 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
             <details>
               <summary>Kann ich von meinem bisherigen ERP wechseln?</summary>
               <p>
-                Ja. ERP4 importiert Kunden, Lieferanten, Artikel, Kontenplan, Eröffnungssalden und Historie, einschließlich der israelischen Einheitsdatei aus Priority und anderen.
+                Ja. ERP4 importiert Kunden, Lieferanten, Artikel, Kontenplan, Eröffnungssalden und Historie, einschließlich der israelischen Einheitsdatei und der Exporte aus anderen ERP-Systemen.
               </p>
             </details>
             <details>
@@ -676,7 +646,6 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
         <div class="fcol">
           <h3>Produkt</h3>
           <a href="#product">Module</a>
-          <a href="#boards">Boards</a>
           <a href="#spend">Ausgaben</a>
           <a href="#tour">Rundgang</a>
           <a href="#apps">Apps</a>
@@ -735,5 +704,6 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
       );
     </script>
     <script src="../assets/cta.js?v=1" defer></script>
+    <script src="../assets/live.js?v=1" defer></script>
   </body>
 </html>

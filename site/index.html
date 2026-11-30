@@ -23,6 +23,14 @@
       name="twitter:description"
       content="An AI-native ERP you run on your own server. Your database, your AI, your rules."
     />
+    <meta property="og:image" content="https://www.erp-4.com/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ERP4: an AI agent builds a screen from one sentence and waits for approval"
+    />
+    <meta name="twitter:image" content="https://www.erp-4.com/assets/og.png" />
     <meta name="theme-color" content="#000000" />
     <script type="application/ld+json">
       {
@@ -47,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/site.css?v=3" />
+    <link rel="stylesheet" href="assets/site.css?v=4" />
   </head>
   <body>
     <header>
@@ -55,7 +63,6 @@
         <a href="./" aria-label="ERP4 home"><span class="wordmark"></span></a>
         <nav class="links" aria-label="Main">
           <a href="#product">Product</a>
-          <a href="#boards">Boards</a>
           <a href="#spend">Spend</a>
           <a href="#tour">Tour</a>
           <a href="#apps">Apps</a>
@@ -126,74 +133,129 @@
             </div>
           </div>
 
-          <div class="window" aria-label="ERP4, a trial balance and an agent command (demo data)">
-            <div class="chrome"><b></b><b></b><b></b><span>erp.acme.com</span></div>
-            <div class="app">
+          <div
+            class="window live"
+            id="live"
+            role="img"
+            aria-label="ERP4: an AI agent builds a vendors screen from one sentence and waits for approval (demo data)"
+          >
+            <div class="chrome">
+              <b></b><b></b><b></b><span>app.erp-4.com</span><i class="rec">live</i>
+            </div>
+            <div class="app" aria-hidden="true">
               <div class="rail">
-                <div>Home</div>
-                <div class="sep">Books</div>
-                <div class="on">Trial balance</div>
-                <div>Journal</div>
-                <div>Invoices</div>
-                <div>Vendor bills</div>
-                <div class="sep">Operations</div>
+                <div class="co"><i></i>Demo Company</div>
+                <div class="on">Home</div>
+                <div class="sep">Modules</div>
+                <div>Finance</div>
+                <div>Purchasing</div>
+                <div>Vendor invoices</div>
+                <div>Expenses</div>
+                <div>Approvals &amp; archive</div>
                 <div>Inventory</div>
-                <div>Projects</div>
-                <div>AI agents</div>
+                <div>Sales</div>
+                <div>Manufacturing</div>
+                <div>CRM</div>
+                <div class="added">Vendors <em>new</em></div>
               </div>
-              <div class="main">
-                <h4>Trial balance</h4>
-                <div class="meta">Acme Ltd · as of Dec 31, 2026 · USD</div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Account</th>
-                      <th class="hide-sm">Code</th>
-                      <th class="num">Debit</th>
-                      <th class="num">Credit</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Cash at bank</td>
-                      <td class="code hide-sm">1100</td>
-                      <td class="num">482,910.00</td>
-                      <td class="num">—</td>
-                    </tr>
-                    <tr>
-                      <td>Accounts receivable</td>
-                      <td class="code hide-sm">1300</td>
-                      <td class="num">126,400.00</td>
-                      <td class="num">—</td>
-                    </tr>
-                    <tr>
-                      <td>Inventory</td>
-                      <td class="code hide-sm">1400</td>
-                      <td class="num">88,250.00</td>
-                      <td class="num">—</td>
-                    </tr>
-                    <tr>
-                      <td>Accounts payable</td>
-                      <td class="code hide-sm">2100</td>
-                      <td class="num">—</td>
-                      <td class="num">71,380.00</td>
-                    </tr>
-                    <tr>
-                      <td>Revenue</td>
-                      <td class="code hide-sm">4100</td>
-                      <td class="num">—</td>
-                      <td class="num">926,180.00</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div class="palette">
-                  <div class="q"><span>agent</span>Invoice Globex for 12 seats, net 30</div>
-                  <div class="r">
-                    <div><b>✓</b>Drafted INV-2026-0418 · $14,400.00</div>
-                    <div><b>✓</b>Checked against the ERP rules · waiting for approval</div>
+              <div class="main stage">
+                <div class="scene boot">
+                  <div class="term">
+                    <div class="cmdl">$ ./ERP4/scripts/install.sh</div>
+                    <div><b>✓</b>postgres ready · row-level security on</div>
+                    <div><b>✓</b>76 migrations applied · 33 schemas</div>
+                    <div><b>✓</b>ledger online · posted entries never change</div>
+                    <div><b>✓</b>MCP server, REST API and SDK ready</div>
+                    <div><b>✓</b>demo company seeded</div>
+                    <div class="up">→ app.erp-4.com is up</div>
                   </div>
                 </div>
+                <div class="scene home">
+                  <div class="orb"></div>
+                  <h4 class="ask">What would you like to work on today?</h4>
+                  <div class="prompt">
+                    <span class="typed">A vendors screen with purchase orders and lines</span
+                    ><span class="caret"></span><span class="send">↑</span>
+                  </div>
+                  <div class="runs">
+                    <div>
+                      <i></i>Read the schema <code>ap.vendor · purch.po · purch.po_line</code>
+                    </div>
+                    <div><i></i>Planned the screen <code>Vendors › Orders › Lines</code></div>
+                    <div><i></i>Checked against the ERP rules <code>0 issues</code></div>
+                    <div class="wait">
+                      <i></i><span class="w1">Waiting for your approval</span
+                      ><span class="w2">Approved · building</span
+                      ><span class="approve">Approve</span>
+                    </div>
+                  </div>
+                  <div class="assure">Nothing changes in your books until you approve it</div>
+                  <div class="kpis">
+                    <div><span>Sales this month</span><b data-n="17410">17,410</b></div>
+                    <div><span>Open purchase orders</span><b data-n="6560">6,560</b></div>
+                    <div><span>Stock value</span><b data-n="28970">28,970</b></div>
+                  </div>
+                </div>
+                <div class="scene built">
+                  <div class="crumbs">
+                    <span>Vendors</span><i>›</i><span>Acme Supplies</span><i>›</i
+                    ><b>PO-2026-0412</b>
+                  </div>
+                  <div class="vtabs">
+                    <span class="on">Purchase orders <em>4</em></span
+                    ><span>Invoices <em>3</em></span
+                    ><span>Payments <em>2</em></span>
+                  </div>
+                  <div class="rows">
+                    <div class="r h">
+                      <span>Order</span><span>Date</span><span>Status</span><span>Total</span>
+                    </div>
+                    <div class="r sel">
+                      <span>PO-2026-0412</span><span>Dec 1</span><span class="pill">Approved</span
+                      ><span>4,450.00</span>
+                    </div>
+                    <div class="r">
+                      <span>PO-2026-0407</span><span>Nov 24</span><span class="pill">Received</span
+                      ><span>1,800.00</span>
+                    </div>
+                    <div class="r">
+                      <span>PO-2026-0398</span><span>Nov 12</span><span class="pill">Invoiced</span
+                      ><span>2,310.00</span>
+                    </div>
+                    <div class="r">
+                      <span>PO-2026-0391</span><span>Nov 3</span><span class="pill">Paid</span
+                      ><span>960.00</span>
+                    </div>
+                  </div>
+                  <div class="lines">
+                    <div class="r h">
+                      <span>Line</span><span>Qty</span><span>Price</span><span>Amount</span>
+                    </div>
+                    <div class="r">
+                      <span>ESP-100 Espresso machine</span><span>1</span><span>2,690.00</span
+                      ><span>2,690.00</span>
+                    </div>
+                    <div class="r">
+                      <span>CUP-1000 Paper cups</span><span>8</span><span>220.00</span
+                      ><span>1,760.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pointer"></div>
               </div>
+            </div>
+          </div>
+          <div class="ticker" aria-hidden="true">
+            <div>
+              <span>Open source</span><span>Self-hosted</span><span>PostgreSQL</span
+              ><span>Row-level security</span><span>Double-entry ledger</span><span>MCP server</span
+              ><span>REST API</span><span>TypeScript SDK</span><span>Bring your own model</span
+              ><span>Approvals before anything posts</span>
+
+              <span>Open source</span><span>Self-hosted</span><span>PostgreSQL</span
+              ><span>Row-level security</span><span>Double-entry ledger</span><span>MCP server</span
+              ><span>REST API</span><span>TypeScript SDK</span><span>Bring your own model</span
+              ><span>Approvals before anything posts</span>
             </div>
           </div>
         </div>
@@ -244,97 +306,6 @@
                 until you approve.
               </p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="boards">
-        <div class="wrap">
-          <div class="label">Boards and screens</div>
-          <h2>Work like monday. <span class="soft">Drill down like Priority.</span></h2>
-          <p class="lede">
-            Boards your team actually enjoys, on top of the records your accountant trusts. Every
-            screen opens the records under it, as deep as your data goes.
-          </p>
-          <div class="duo">
-            <figure class="mock" aria-label="A board with groups, owners, statuses and sub-items">
-              <div class="mock-head">
-                <b>New store opening</b><span class="tag">Active</span> <span class="grow"></span
-                ><span class="ghost">+ New item</span>
-              </div>
-              <div class="grp">
-                <div class="grp-name">This week</div>
-                <div class="brow bh">
-                  <span>Item</span><span>Owner</span><span>Status</span><span>Due</span>
-                </div>
-                <div class="brow">
-                  <span>Sign the lease</span><span class="av a1">EJ</span
-                  ><span class="st done">Done</span><span>Dec 2</span>
-                </div>
-                <div class="brow">
-                  <span><i class="chev">&#8250;</i>Order espresso machines <em>3</em></span
-                  ><span class="av a2">MS</span><span class="st work">Working on it</span
-                  ><span>Dec 5</span>
-                </div>
-                <div class="brow subrow">
-                  <span>Get three quotes</span><span class="av a3">SD</span
-                  ><span class="st done">Done</span><span>Dec 3</span>
-                </div>
-                <div class="brow">
-                  <span>Install shelving</span><span class="av a4">DM</span
-                  ><span class="st stuck">Stuck</span><span>Dec 9</span>
-                </div>
-                <div class="brow add"><span>+ Add item</span></div>
-                <div class="sumbar">
-                  <i style="flex: 2" class="done"></i><i style="flex: 1" class="work"></i
-                  ><i style="flex: 1" class="stuck"></i>
-                </div>
-              </div>
-              <figcaption>
-                Add items inline, columns of any type from the header, owners, statuses with your
-                own labels, sub-items and Undo.
-              </figcaption>
-            </figure>
-            <figure
-              class="mock"
-              aria-label="A customer with its orders and an order with its lines"
-            >
-              <div class="crumbs">
-                <span>Customer: <b>Golden Gate Bakery</b></span
-                ><i>&#8250;</i><span>Order: <b>#1042</b></span
-                ><i>&#8250;</i><b>Lines</b>
-              </div>
-              <div class="tabs">
-                <span class="on">Orders <em>4</em></span
-                ><span>Invoices <em>3</em></span
-                ><span>Receipts <em>2</em></span
-                ><span>Activities <em>0</em></span>
-              </div>
-              <div class="lvl">
-                <div class="brow bh"><span>Order</span><span>Date</span><span>Total</span></div>
-                <div class="brow sel">
-                  <span>#1042</span><span>Dec 1</span><span>4,450.00</span>
-                </div>
-                <div class="brow"><span>#1037</span><span>Nov 24</span><span>1,800.00</span></div>
-                <div class="lvl inner">
-                  <div class="tabs">
-                    <span class="on">Lines <em>2</em></span
-                    ><span>Deliveries <em>1</em></span>
-                  </div>
-                  <div class="brow bh"><span>Item</span><span>Qty</span><span>Price</span></div>
-                  <div class="brow">
-                    <span>ESP-100 Espresso machine</span><span>1</span><span>2,690.00</span>
-                  </div>
-                  <div class="brow">
-                    <span>CUP-1000 Paper cups</span><span>8</span><span>220.00</span>
-                  </div>
-                </div>
-              </div>
-              <figcaption>
-                Parent, child and grandchild screens with counts on every tab. Each company picks
-                which sub-screens show and in what order.
-              </figcaption>
-            </figure>
           </div>
         </div>
       </section>
@@ -657,7 +628,8 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
               <summary>Can I move from my current ERP?</summary>
               <p>
                 Yes. ERP4 imports your customers, vendors, items, chart of accounts, opening
-                balances and history, including the Israeli unified file from Priority and others.
+                balances and history, including the Israeli unified file and exports from other
+                ERPs.
               </p>
             </details>
             <details>
@@ -706,7 +678,6 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
         <div class="fcol">
           <h3>Product</h3>
           <a href="#product">Modules</a>
-          <a href="#boards">Boards</a>
           <a href="#spend">Spend</a>
           <a href="#tour">Tour</a>
           <a href="#apps">Apps</a>
@@ -764,6 +735,7 @@ $ cd ERP4 &amp;&amp; ./scripts/install.sh
         }),
       );
     </script>
-    <script src="./assets/cta.js?v=1" defer></script>
+    <script src="assets/cta.js?v=1" defer></script>
+    <script src="assets/live.js?v=1" defer></script>
   </body>
 </html>

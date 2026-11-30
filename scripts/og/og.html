@@ -1,0 +1,284 @@
+<!doctype html>
+<!-- The link preview image (site/assets/og.png), 1200x630. Render it with scripts/og/render.sh. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #000;
+      }
+      body {
+        position: relative;
+        font-family: Geist, system-ui, sans-serif;
+        color: #ededed;
+        background:
+          radial-gradient(600px 380px at 82% 40%, rgb(139 92 246 / 0.28), transparent 70%),
+          radial-gradient(420px 300px at 96% 92%, rgb(96 165 250 / 0.16), transparent 70%),
+          radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px) 0 0 / 22px 22px,
+          #000;
+      }
+      .left {
+        position: absolute;
+        left: 64px;
+        top: 64px;
+        width: 560px;
+      }
+      .mark {
+        height: 40px;
+        filter: brightness(0) invert(1);
+      }
+      h1 {
+        margin: 54px 0 0;
+        font-size: 60px;
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+        font-weight: 700;
+        color: #fff;
+      }
+      h1 span {
+        color: #6b6b6b;
+      }
+      .cmd {
+        margin-top: 40px;
+        display: inline-flex;
+        gap: 12px;
+        padding: 14px 18px;
+        border: 1px solid #2e2e2e;
+        border-radius: 10px;
+        background: #0a0a0a;
+        font:
+          17px 'Geist Mono',
+          monospace;
+        color: #ededed;
+      }
+      .cmd b {
+        color: #5c5c5c;
+        font-weight: 400;
+      }
+      .tags {
+        position: absolute;
+        left: 64px;
+        bottom: 52px;
+        display: flex;
+        gap: 22px;
+        font:
+          14px 'Geist Mono',
+          monospace;
+        color: #8f8f8f;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .tags span::before {
+        content: '◆';
+        color: #a78bfa;
+        font-size: 9px;
+        margin-right: 10px;
+        vertical-align: middle;
+      }
+
+      .win {
+        position: absolute;
+        left: 640px;
+        top: 70px;
+        width: 500px;
+        height: 470px;
+        border-radius: 14px;
+        background: #0a0a0a;
+        border: 1px solid #2e2e2e;
+        box-shadow:
+          0 40px 120px rgb(0 0 0 / 0.8),
+          0 0 0 1px rgb(167 139 250 / 0.35),
+          0 0 60px rgb(167 139 250 / 0.25);
+        overflow: hidden;
+      }
+      .chrome {
+        height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        border-bottom: 1px solid #1f1f1f;
+        font:
+          13px 'Geist Mono',
+          monospace;
+        color: #5c5c5c;
+      }
+      .chrome b {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #262626;
+      }
+      .chrome span {
+        margin: 0 auto;
+      }
+      .chrome i {
+        font-style: normal;
+        color: #8f8f8f;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .chrome i::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4ade80;
+        box-shadow: 0 0 8px #4ade80;
+      }
+      .body {
+        padding: 26px 30px;
+        background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px);
+        background-size: 18px 18px;
+        height: 430px;
+      }
+      .orb {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        margin: 0 auto 14px;
+        background: conic-gradient(from 40deg, #f472b6, #a78bfa, #60a5fa, #e879f9, #f472b6);
+        box-shadow:
+          0 0 44px rgb(167 139 250 / 0.6),
+          inset 0 0 12px rgb(255 255 255 / 0.4);
+      }
+      .ask {
+        text-align: center;
+        font-size: 22px;
+        font-weight: 600;
+        color: #fff;
+        letter-spacing: -0.02em;
+      }
+      .prompt {
+        position: relative;
+        margin-top: 16px;
+        padding: 16px 54px 16px 18px;
+        min-height: 66px;
+        border: 1px solid #2e2e2e;
+        border-radius: 12px;
+        background: #111;
+        font-size: 16px;
+        color: #fff;
+      }
+      .prompt::after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 18px;
+        background: #fff;
+        vertical-align: text-bottom;
+        margin-left: 2px;
+      }
+      .send {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        background: #fff;
+        color: #000;
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+      }
+      .steps {
+        margin-top: 18px;
+        display: grid;
+        gap: 11px;
+        font-size: 15px;
+        color: #8f8f8f;
+      }
+      .steps div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        white-space: nowrap;
+      }
+      .steps code {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font:
+          13px 'Geist Mono',
+          monospace;
+        color: #5c5c5c;
+      }
+      .steps i {
+        position: relative;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1.5px solid #4ade80;
+        background: rgb(74 222 128 / 0.15);
+        flex: none;
+      }
+      .steps i::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 1.5px;
+        width: 3.5px;
+        height: 7px;
+        border: solid #4ade80;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+      }
+      .steps .w i {
+        border-color: #f59e0b;
+        background: rgb(245 158 11 / 0.15);
+      }
+      .steps .w i::after {
+        display: none;
+      }
+      .steps .w em {
+        margin-left: auto;
+        font-style: normal;
+        padding: 4px 14px;
+        border-radius: 7px;
+        background: #fff;
+        color: #000;
+        font-size: 13px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="left">
+      <img class="mark" src="../../site/assets/wordmark.png" alt="" />
+      <h1>The ERP you own.<br /><span>Built for AI agents.</span></h1>
+      <div class="cmd"><b>$</b>git clone …/ERP4 &amp;&amp; ./install.sh</div>
+    </div>
+    <div class="tags">
+      <span>Open source</span><span>Self-hosted</span><span>MCP · API · SDK</span>
+    </div>
+    <div class="win">
+      <div class="chrome"><b></b><b></b><b></b><span>app.erp-4.com</span><i>live</i></div>
+      <div class="body">
+        <div class="orb"></div>
+        <div class="ask">What would you like to work on today?</div>
+        <div class="prompt">
+          A vendors screen with purchase orders and lines<span class="send">↑</span>
+        </div>
+        <div class="steps">
+          <div><i></i>Read the schema <code>ap.vendor · purch.po</code></div>
+          <div><i></i>Planned the screen <code>Vendors › Orders › Lines</code></div>
+          <div><i></i>Checked against the ERP rules <code>0 issues</code></div>
+          <div class="w"><i></i>Waiting for your approval<em>Approve</em></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
