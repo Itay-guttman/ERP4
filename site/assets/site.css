@@ -1417,3 +1417,130 @@ footer {
     margin-inline-start: 0;
   }
 }
+
+/* Calls to action: sign in and GitHub stars (assets/cta.js) */
+.btn .stars {
+  margin-inline-start: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.18);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.btn .stars::before {
+  content: '★ ' / '';
+}
+.cta-note {
+  margin-block-start: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-block: 8px 72px;
+  padding: 20px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.cta-strip b {
+  display: block;
+  color: var(--fg-strong);
+  font-size: 16px;
+  font-weight: 600;
+}
+.cta-strip span:not(.stars) {
+  color: var(--muted);
+  font-size: 14px;
+}
+.cta-bar {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px;
+  padding-inline: 16px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+  z-index: 50;
+  transform: translateY(140%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.25s,
+    opacity 0.25s,
+    visibility 0s 0.25s;
+}
+.cta-bar.on {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+.cta-x {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .cta-bar > span:first-child,
+  .cta-bar [data-star] {
+    display: none;
+  }
+  .cta-bar {
+    padding-inline-start: 8px;
+  }
+}
+@media (max-width: 420px) {
+  header .btn .stars {
+    display: none;
+  }
+  header .nav {
+    gap: 12px;
+  }
+  header .end {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-bar {
+    transition: none;
+  }
+}
+/* Long nav labels (es, de) and the sign-in and star buttons share one row: tighten, then drop the
+   least needed links, before anything overflows. */
+@media (max-width: 1180px) {
+  .links {
+    gap: 16px;
+    font-size: 13px;
+  }
+  .nav {
+    gap: 20px;
+  }
+}
+@media (max-width: 1080px) {
+  .links a[href='#tour'],
+  .links a[href='#apps'],
+  .links a[href*='self-host'] {
+    display: none;
+  }
+}

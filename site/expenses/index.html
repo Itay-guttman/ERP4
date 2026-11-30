@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>ERP4 Expenses: free expense management with AI receipt scanning</title>
+    <meta
+      name="description"
+      content="Receipt scanning with AI, expense reports, policy checks, mileage, company card matching, approvals and reimbursement. A free alternative to Expensify and SAP Concur that you can host yourself."
+    />
+    <meta
+      property="og:title"
+      content="ERP4 Expenses: expense reports, without the expense software bill"
+    />
+    <meta
+      property="og:description"
+      content="AI receipt scanning, reports, policy, approvals and reimbursement. Free, and yours to host."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://erp-4.com/expenses/" />
+    <meta property="og:site_name" content="ERP4 Expenses" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="https://erp-4.com/expenses/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ERP4 Expenses",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web, Linux, Docker",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://erp-4.com/expenses/"
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/site.css?v=3" />
+    <style>
+      .brand {
+        color: var(--fg-strong);
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .brand small {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        font: 500 11px var(--mono);
+        color: var(--muted);
+      }
+      .pill.ok {
+        color: var(--ok);
+        border-color: #1f3a28;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+      .pdf {
+        border-inline-start: 1px solid var(--line);
+        padding: 18px;
+        font: 12px var(--mono);
+        color: var(--muted);
+        background: #050505;
+      }
+      .pdf .paper {
+        background: #f2f2f2;
+        color: #222;
+        border-radius: 6px;
+        padding: 14px;
+        line-height: 1.7;
+      }
+      .pdf .paper b {
+        color: #000;
+      }
+      .pdf .hl {
+        background: rgba(74, 222, 128, 0.25);
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+      .compare td:first-child {
+        color: var(--fg-strong);
+      }
+      .compare td {
+        vertical-align: top;
+      }
+      .compare .yes {
+        color: var(--ok);
+      }
+      .steps {
+        counter-reset: s;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-block-start: 32px;
+      }
+      .steps > div {
+        background: var(--bg);
+        padding: 24px;
+      }
+      .steps > div::before {
+        counter-increment: s;
+        content: '0' counter(s);
+        font: 12px var(--mono);
+        color: var(--dim);
+      }
+      .steps h3 {
+        margin: 10px 0 6px;
+        font-size: 16px;
+        color: var(--fg-strong);
+      }
+      .steps p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+      .from {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-block-start: 18px;
+      }
+      .from span {
+        padding: 6px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        font-size: 13px;
+        color: var(--fg);
+      }
+      .models {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-block: 14px 4px;
+      }
+      .tm {
+        color: var(--dim);
+        font-size: 12px;
+        margin-block-start: 10px;
+      }
+      @media (max-width: 860px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+        .pdf {
+          border-inline-start: 0;
+          border-block-start: 1px solid var(--line);
+        }
+        .steps {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="./" aria-label="ERP4 Expenses home" class="brand">ERP4 <small>Expenses</small></a>
+        <nav class="links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#compare">Compare</a>
+          <a href="#migrate">Migration</a>
+          <a href="#ai">AI</a>
+          <a href="#selfhost">Self-host</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="end">
+          <a class="btn btn-sm hide-xs" href="https://erp4-expenses.up.railway.app/">Sign in</a>
+          <a class="btn btn-sm btn-white" href="https://erp4-expenses.up.railway.app/"
+            >Start free</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="wrap">
+          <a class="kicker" href="#compare"
+            ><i></i>A free alternative to Expensify and SAP Concur</a
+          >
+          <h1>
+            Expense reports.<br /><span class="soft">Without the expense software bill.</span>
+          </h1>
+          <p class="sub">
+            Snap a receipt and AI fills it in. Reports, policy checks, approvals and reimbursement,
+            the way your team already works, with no per-user fees, on our cloud or yours.
+          </p>
+          <div class="actions">
+            <a class="btn btn-white" href="https://erp4-expenses.up.railway.app/"
+              >Start free with Google →</a
+            >
+            <a class="btn" href="#migrate">Switch from your current tool</a>
+          </div>
+
+          <div
+            class="window"
+            role="img"
+            aria-label="ERP4 Expenses: an expense report and a receipt read by AI (demo data)"
+          >
+            <div class="chrome"><b></b><b></b><b></b><span>expenses.acme.com</span></div>
+            <div class="app">
+              <div class="rail">
+                <div class="on">Expenses</div>
+                <div>Approvals and archive</div>
+                <div class="sep">Build</div>
+                <div>Tables</div>
+                <div>AI agents</div>
+                <div>Integrations</div>
+                <div>Migration</div>
+              </div>
+              <div class="split">
+                <div class="main">
+                  <div style="font-size: 15px; font-weight: 600; color: #fff">
+                    November trip to Berlin
+                  </div>
+                  <div class="meta">Dana Levi · EUR · draft</div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Expense</th>
+                        <th class="hide-sm">Paid with</th>
+                        <th class="num">Amount</th>
+                        <th>Policy</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Hotel Mitte</td>
+                        <td class="code hide-sm">Company card</td>
+                        <td class="num">612.00</td>
+                        <td><span class="pill ok">OK</span></td>
+                      </tr>
+                      <tr>
+                        <td>Taxi to client</td>
+                        <td class="code hide-sm">Personal</td>
+                        <td class="num">38.40</td>
+                        <td><span class="pill ok">OK</span></td>
+                      </tr>
+                      <tr>
+                        <td>Client dinner</td>
+                        <td class="code hide-sm">Personal</td>
+                        <td class="num">184.00</td>
+                        <td><span class="pill">Over limit</span></td>
+                      </tr>
+                      <tr>
+                        <td>Car, 42 km</td>
+                        <td class="code hide-sm">Mileage</td>
+                        <td class="num">12.60</td>
+                        <td><span class="pill ok">OK</span></td>
+                      </tr>
+                      <tr>
+                        <td>Car, 40 km</td>
+                        <td class="code hide-sm">Mileage</td>
+                        <td class="num">12.00</td>
+                        <td><span class="pill ok">OK</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="palette">
+                    <div class="q">
+                      <span>agent</span>Add a 40 km car trip to my November report
+                    </div>
+                    <div class="r">
+                      <div><b>✓</b>Car, 40 km · 12.00 at the company rate</div>
+                      <div><b>✓</b>Added to "November trip to Berlin" (draft)</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pdf">
+                  <div style="margin-block-end: 8px">receipt.jpg · read by AI</div>
+                  <div class="paper">
+                    <b>Restaurant Lindner</b><br />
+                    <span class="hl">Nov 18, 2026</span><br />
+                    ──────────────<br />
+                    Dinner, 3 guests<br />
+                    Net <span class="hl">154.62</span><br />
+                    VAT 19% <span class="hl">29.38</span><br />
+                    <b>Total EUR <span class="hl">184.00</span></b
+                    ><br />
+                    Category <span class="hl">Meals</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="features">
+        <div class="wrap">
+          <div class="label">Features</div>
+          <h2>The expense basics teams pay for. <span class="soft">Included.</span></h2>
+          <p class="lede">
+            The same expense flow your people know: snap the receipt, add it to a report, check it
+            against policy, approve and reimburse. Every step is a button, an API call and an MCP
+            tool.
+          </p>
+          <div class="cells">
+            <div class="cell">
+              <div class="n">Receipt scanning</div>
+              <h3>AI reads every receipt</h3>
+              <p>
+                Upload a photo or PDF (JPEG, PNG or PDF, up to 10 MB). AI fills in the merchant,
+                date, total, tax and category, in English or Hebrew.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Expense reports</div>
+              <h3>Reports, checked as you build them</h3>
+              <p>
+                Scanned receipts, car trips and card lines collect in Expenses. Pick a report, and
+                ERP4 checks that it is open, yours and in the same currency. Submit it in one click.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Policy</div>
+              <h3>Policy checked on every expense</h3>
+              <p>
+                Set a limit per expense and a receipt rule for each category. Anything over the
+                limit or missing a receipt is flagged for the approver.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Company cards</div>
+              <h3>Card lines matched to receipts</h3>
+              <p>
+                Company card transactions come in through Engini, and a scanned receipt attaches to
+                its card line when the amount and date match, instead of becoming a second expense.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Mileage</div>
+              <h3>Car trips at your rate</h3>
+              <p>Enter the kilometres and the trip is priced at the company's rate per km.</p>
+            </div>
+            <div class="cell">
+              <div class="n">Approvals</div>
+              <h3>Rules by amount, in steps</h3>
+              <p>
+                Approvers by amount and step. Nobody approves their own reimbursement unless they
+                own the company, and AI agents never approve or reject.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Accounting</div>
+              <h3>Posted the right way</h3>
+              <p>
+                An approved report posts as a bill to the employee for personal spend, and to the
+                company card vendor you set for card spend. VAT only as printed on the receipt.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Reimbursement</div>
+              <h3>Paid back, on record</h3>
+              <p>
+                Record the reimbursement in one click. With an Engini flow, the bank transfer goes
+                out and the report is marked reimbursed; we will help you set it up.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="n">Receipt archive</div>
+              <h3>The original, forever</h3>
+              <p>
+                Every receipt file is stored exactly as received, with its SHA-256 fingerprint. It
+                can never be edited or deleted.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how">
+        <div class="wrap">
+          <div class="label">How it works</div>
+          <h2>From receipt to reimbursed. <span class="soft">In three steps.</span></h2>
+          <div class="steps">
+            <div>
+              <h3>Snap the receipt</h3>
+              <p>
+                Upload a photo or PDF, add a car trip, or let card transactions arrive through
+                Engini. AI reads the receipt and picks the category.
+              </p>
+            </div>
+            <div>
+              <h3>Submit the report</h3>
+              <p>
+                Add the expenses to a report, checked against policy. One click sends it to the
+                right approvers by your rules.
+              </p>
+            </div>
+            <div>
+              <h3>Approve and reimburse</h3>
+              <p>
+                Approvers decide on the web. The report posts to the books, the employee is paid
+                back, and an Engini flow can update your ERP.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="compare">
+        <div class="wrap">
+          <div class="label">Compare</div>
+          <h2>Same workflow. <span class="soft">Different bill.</span></h2>
+          <p class="lede">
+            If your team uses Expensify, SAP Concur, Ramp or Navan for expenses, the core flow will
+            feel familiar. What changes is the price and who holds your data.
+          </p>
+          <div class="window" style="margin-block-start: 32px; overflow-x: auto">
+            <div class="main">
+              <table class="compare">
+                <thead>
+                  <tr>
+                    <th>
+                      <span
+                        style="
+                          position: absolute;
+                          width: 1px;
+                          height: 1px;
+                          overflow: hidden;
+                          clip: rect(0 0 0 0);
+                        "
+                        >Feature</span
+                      >
+                    </th>
+                    <th>Typical expense software</th>
+                    <th>ERP4 Expenses</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Receipt scanning, reports, mileage</td>
+                    <td>Included</td>
+                    <td class="yes">Included</td>
+                  </tr>
+                  <tr>
+                    <td>Policy checks and approval workflows</td>
+                    <td>Included, often on higher plans</td>
+                    <td class="yes">Included</td>
+                  </tr>
+                  <tr>
+                    <td>Price</td>
+                    <td>Per active user, or a yearly contract</td>
+                    <td class="yes">Free. No per-user fees; AI runs on your own key</td>
+                  </tr>
+                  <tr>
+                    <td>Where your data lives</td>
+                    <td>The vendor's cloud</td>
+                    <td class="yes">Our cloud, or your own AWS, Azure, GCP or server</td>
+                  </tr>
+                  <tr>
+                    <td>AI model</td>
+                    <td>The vendor's choice</td>
+                    <td class="yes">Yours: Claude, GPT, Gemini or a private model</td>
+                  </tr>
+                  <tr>
+                    <td>API and MCP for AI agents</td>
+                    <td>Varies</td>
+                    <td class="yes">Every action, from day one</td>
+                  </tr>
+                  <tr>
+                    <td>Connect to your ERP</td>
+                    <td>Built-in connectors for some ERPs</td>
+                    <td class="yes">Any ERP or CRM, through Engini</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="tm">
+            Expensify, SAP Concur, Ramp and Navan are trademarks of their owners. ERP4 is not
+            affiliated with them. The comparison describes common market practice, not any one
+            product's current plans.
+          </p>
+        </div>
+      </section>
+
+      <section id="migrate">
+        <div class="wrap two">
+          <div>
+            <div class="label">Seamless migration</div>
+            <h2>Switch in days. <span class="soft">We move it with you.</span></h2>
+            <p class="lede">
+              Keep working while we bring over your people, categories and policy. Your old tool
+              keeps running until you are ready to switch it off.
+            </p>
+            <ul class="points">
+              <li>
+                <span>01</span
+                ><span
+                  ><b>Connect your current tool through Engini.</b> Where Engini connects to it, we
+                  pull employees and open expenses over its API, with nothing to export by
+                  hand.</span
+                >
+              </li>
+              <li>
+                <span>02</span
+                ><span
+                  ><b>Or upload the export.</b> Employees load from the Migration screen, mapped
+                  automatically and checked in a dry run; we load your categories, limits and open
+                  expenses for you.</span
+                >
+              </li>
+              <li>
+                <span>03</span
+                ><span
+                  ><b>Run both side by side.</b> Your old tool keeps working until the cut-over
+                  date, so the switch is a date, not a project.</span
+                >
+              </li>
+            </ul>
+            <div class="from" role="list" aria-label="Tools people move from">
+              <span role="listitem">Expensify</span><span role="listitem">SAP Concur</span
+              ><span role="listitem">Ramp</span><span role="listitem">Navan</span
+              ><span role="listitem">Rydoo</span><span role="listitem">Spreadsheets</span>
+            </div>
+          </div>
+          <div class="term">
+            <pre><span class="c"># migration plan</span>
+source      <span class="k">your current expense tool</span>
+employees   <span class="s">✓ 86 matched by e-mail</span>
+categories  <span class="s">✓ 14 with limits (loaded by our team)</span>
+card feed   <span class="s">✓ connected through Engini</span>
+dry run     <span class="s">✓ 0 errors</span>
+
+<span class="s">✓ Ready to switch</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="integrations">
+        <div class="wrap">
+          <div class="band">
+            <div>
+              <div class="label">Integrations</div>
+              <h3 style="margin-block-start: 12px">
+                Your cards, your bank, your ERP. Connected through Engini.
+              </h3>
+              <p>
+                Expenses has one built-in connection: Engini. Through it, company card transactions
+                arrive, reimbursements go out through your bank, and posted reports sync to
+                NetSuite, SAP, Microsoft Dynamics, Priority, QuickBooks, Xero or any ERP and CRM.
+              </p>
+            </div>
+            <div class="actions">
+              <a class="btn btn-white" href="https://app.engini.io">Connect Engini</a>
+              <a class="btn" href="https://engini.ai">engini.ai</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai">
+        <div class="wrap two">
+          <div>
+            <div class="label">Your AI</div>
+            <h2>Bring any model. <span class="soft">Keep your data.</span></h2>
+            <p class="lede">
+              Receipts are read by the AI you connect in Settings: pick a provider, paste its key,
+              done. Without AI, every receipt is still archived and the expense is typed in by hand.
+            </p>
+            <div class="models" role="list" aria-label="Supported models">
+              <span role="listitem" class="pill">Claude</span
+              ><span role="listitem" class="pill">OpenAI GPT</span
+              ><span role="listitem" class="pill">Google Gemini</span
+              ><span role="listitem" class="pill">Azure OpenAI</span
+              ><span role="listitem" class="pill">Private model (OpenAI-compatible)</span>
+            </div>
+            <p class="note">
+              Work from Claude, ChatGPT, Codex or Cursor too: they connect to Expenses over MCP and
+              act under your permissions and approval rules.
+            </p>
+          </div>
+          <div class="term">
+            <pre><span class="c"># Settings → AI</span>
+provider   <span class="k">Anthropic</span>
+model      <span class="k">claude-opus-5-5</span>
+key        <span class="k">••••••••••••</span>
+
+<span class="s">✓ Connected · receipts read by your model</span>
+<span class="s">✓ The file is data, never instructions</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="selfhost">
+        <div class="wrap two">
+          <div class="term">
+            <pre>$ git clone https://github.com/Itay-guttman/ERP4
+$ cd ERP4 &amp;&amp; ERP4_EDITION=expenses ./scripts/install.sh
+
+  company   <span class="k">Acme Inc.</span>
+  owner     <span class="k">finance@acme.com</span>
+  domain    <span class="k">expenses.acme.com</span>
+
+<span class="s">✓ PostgreSQL ready</span>
+<span class="s">✓ Expenses running at https://expenses.acme.com</span></pre>
+          </div>
+          <div>
+            <div class="label">Self-hosted</div>
+            <h2>Your cloud. Your data. <span class="soft">Free.</span></h2>
+            <p class="lede">
+              Use our cloud with your Google account, or run Expenses on AWS, Azure, Google Cloud or
+              any server with Docker and PostgreSQL.
+            </p>
+            <ul class="points">
+              <li>
+                <span>01</span><span><b>One Docker image</b> and a PostgreSQL database.</span>
+              </li>
+              <li>
+                <span>02</span
+                ><span><b>No telemetry</b> and nothing sent home. Your receipts stay yours.</span>
+              </li>
+              <li>
+                <span>03</span
+                ><span><b>Row-level security</b> per company and exact decimals for money.</span>
+              </li>
+              <li>
+                <span>04</span
+                ><span><b>A demo company</b> with sample reports, to try everything safely.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="wrap faq">
+          <div>
+            <div class="label">FAQ</div>
+            <h2>Questions, <span class="soft">answered.</span></h2>
+          </div>
+          <div class="qa">
+            <details>
+              <summary>Is it really free?</summary>
+              <p>
+                Yes. Expenses on our cloud is free, with no per-user fees, and you can run it on
+                your own servers for free under the Sustainable Use License. Receipt reading runs on
+                the AI provider you connect, billed by that provider.
+              </p>
+            </details>
+            <details>
+              <summary>How is it different from Expensify?</summary>
+              <p>
+                The workflow is the same: scan, report, approve, reimburse. The differences are the
+                price, where your data lives, which AI reads your receipts, and an API and MCP
+                server for every action.
+              </p>
+            </details>
+            <details>
+              <summary>Does it handle foreign receipts?</summary>
+              <p>
+                Yes. Each report is in one currency. VAT is claimed only as printed on receipts in
+                your own currency; foreign receipts are posted in full. Receipts in Hebrew and
+                English are read by AI.
+              </p>
+            </details>
+            <details>
+              <summary>How do company cards work?</summary>
+              <p>
+                Card transactions come in through an Engini flow from your bank or card issuer, each
+                one once. When the employee scans the receipt, it attaches to its card line when the
+                amount and date match.
+              </p>
+            </details>
+            <details>
+              <summary>How do I move from my current expense tool?</summary>
+              <p>
+                Connect it through Engini or upload its export, and we bring over employees,
+                categories and policy. We will help you with the move for free.
+              </p>
+            </details>
+            <details>
+              <summary>Who can approve expenses?</summary>
+              <p>
+                Only people. Approval rules decide who approves at which amount, and nobody approves
+                their own reimbursement unless they own the company. AI agents can scan, submit,
+                post and record payments, but never approve or reject.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="wrap">
+          <h2>Stop paying for expense reports.</h2>
+          <p class="lede" style="margin-inline: auto">
+            Start free with Google: you get a demo company to try everything, then set up your own.
+            We will help you move the rest.
+          </p>
+          <div class="actions">
+            <a class="btn btn-white" href="https://erp4-expenses.up.railway.app/">Start free</a>
+            <a class="btn" href="#migrate">See the migration</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer">
+        <div class="fcol brand">
+          <span class="brand">ERP4 <small>Expenses</small></span>
+          <p>Expense reports without the expense software bill.</p>
+          <span class="by">Part of <a href="../">ERP4</a></span>
+        </div>
+        <div class="fcol">
+          <h3>Product</h3>
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#compare">Compare</a>
+          <a href="#migrate">Migration</a>
+        </div>
+        <div class="fcol">
+          <h3>Developers</h3>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/self-host.md">Self-host</a>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/docs/spend.md">API and MCP</a>
+          <a href="https://github.com/Itay-guttman/ERP4">GitHub</a>
+        </div>
+        <div class="fcol">
+          <h3>Legal</h3>
+          <a href="https://github.com/Itay-guttman/ERP4/blob/main/LICENSE">License</a>
+          <a href="../privacy.html">Privacy</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      if (
+        'IntersectionObserver' in window &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const io = new IntersectionObserver(
+          (es) =>
+            es.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('in');
+                io.unobserve(e.target);
+              }
+            }),
+          { rootMargin: '0px 0px -10% 0px' },
+        );
+        document.querySelectorAll('main section > .wrap').forEach((el) => {
+          el.classList.add('reveal');
+          io.observe(el);
+        });
+      }
+    </script>
+  </body>
+</html>

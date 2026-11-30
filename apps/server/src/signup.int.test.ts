@@ -147,6 +147,56 @@ describe('open sign-up', () => {
     }
   });
 
+  it('keeps a sign-up record that only the installation admin can read', async () => {
+    const c = await db.pool.connect();
+    try {
+      await c.query('set role erp4_app');
+      await c.query('select core.signup_log_put($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [
+        stranger.user_id,
+        'stranger@gmail.com',
+        'Stranger',
+        null,
+        null,
+        'en',
+        'google',
+        'payables',
+        JSON.stringify({ utm_source: 'facebook', utm_campaign: 'group-1' }),
+        '203.0.113.9',
+        'test-agent',
+      ]);
+      // A plain person (the stranger) is refused.
+      await expect(
+        c.query('select * from core.signup_list($1,$2)', [stranger.user_id, 10]),
+      ).rejects.toThrow(/only the installation admin/);
+      // The table itself is closed to the runtime role.
+      await expect(c.query('select * from core.signup_log')).rejects.toThrow();
+    } finally {
+      await c.query('reset role');
+      c.release();
+    }
+    await db.adminPool.query('update core.app_user set install_admin = true where id = $1', [
+      seed.users.owner,
+    ]);
+    const c2 = await db.pool.connect();
+    try {
+      await c2.query('set role erp4_app');
+      const rows = (
+        await c2.query<{ email: string; edition: string; source: Record<string, string> }>(
+          'select * from core.signup_list($1,$2)',
+          [seed.users.owner, 10],
+        )
+      ).rows;
+      expect(rows[0]).toMatchObject({
+        email: 'stranger@gmail.com',
+        edition: 'payables',
+        source: { utm_source: 'facebook', utm_campaign: 'group-1' },
+      });
+    } finally {
+      await c2.query('reset role');
+      c2.release();
+    }
+  });
+
   it('lets a person create a company of their own, and only for themselves', async () => {
     const id = await withSession(
       db.pool,

@@ -9,6 +9,25 @@ import './styles.css';
 
 applyLocale(initialLocale);
 
+// Where a visitor came from (UTM tags from a shared link, or the page that linked here): kept for
+// 30 days in a first-party cookie, so the installation admin sees it when the person signs up.
+try {
+  const q = new URLSearchParams(window.location.search);
+  const src: Record<string, string> = {};
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'ref'])
+    if (q.get(k)) src[k] = String(q.get(k)).slice(0, 200);
+  const ref = document.referrer;
+  if (ref && !ref.startsWith(window.location.origin)) src['referrer'] = ref.slice(0, 300);
+  if (Object.keys(src).length && !/(^|; )erp4_src=/.test(document.cookie)) {
+    src['landing'] = window.location.pathname.slice(0, 100);
+    document.cookie = `erp4_src=${encodeURIComponent(JSON.stringify(src))}; Path=/; Max-Age=2592000; SameSite=Lax${
+      window.location.protocol === 'https:' ? '; Secure' : ''
+    }`;
+  }
+} catch {
+  // cookies off: the sign-up is recorded without its source
+}
+
 // Requests to our own API carry the CSRF header: the session cookie alone never changes data.
 // They also say whether the person used the app in the last 5 minutes: only that keeps the
 // session alive, so a tab left open (polling notifications) still logs out after 2 idle hours.

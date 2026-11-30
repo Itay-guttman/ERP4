@@ -101,11 +101,18 @@ export function buildApp(
   // Behind a TLS proxy, ERP4_TRUST_PROXY names it (addresses or "true"), so per-address limits
   // and session records see the person's address, not the proxy's.
   const proxy = process.env['ERP4_TRUST_PROXY'];
+  // "true" trusts every hop; a number trusts that many hops (Railway: 1), so a client cannot
+  // choose its own address with a forged X-Forwarded-For; otherwise the proxies' addresses.
+  const trustProxy: boolean | number | string[] | undefined = !proxy
+    ? undefined
+    : proxy === 'true'
+      ? true
+      : /^\d+$/.test(proxy)
+        ? Number(proxy)
+        : proxy.split(',').map((x) => x.trim());
   const app = Fastify({
     logger: false,
-    ...(proxy
-      ? { trustProxy: proxy === 'true' ? true : proxy.split(',').map((x) => x.trim()) }
-      : {}),
+    ...(trustProxy === undefined ? {} : { trustProxy: trustProxy as boolean }),
   });
   const bus = new CommandBus(runtime);
   const catalog = new Catalog();

@@ -281,7 +281,15 @@ export async function verifyIdToken(
   jwks: JSONWebKeySet,
   idToken: string,
   nonce: string,
-): Promise<{ subject: string; email: string | null; emailOk: boolean; name: string | null }> {
+): Promise<{
+  subject: string;
+  email: string | null;
+  emailOk: boolean;
+  name: string | null;
+  picture?: string | null;
+  locale?: string | null;
+  workspace?: string | null;
+}> {
   const { payload } = await jwtVerify(idToken, createLocalJWKSet(jwks), {
     audience: p.client_id,
     clockTolerance: 60,
@@ -292,6 +300,8 @@ export async function verifyIdToken(
     email_verified?: boolean | string;
     preferred_username?: string;
     name?: string;
+    picture?: string;
+    locale?: string;
     tid?: string;
     oid?: string;
     hd?: string;
@@ -334,7 +344,145 @@ export async function verifyIdToken(
     email: email || null,
     emailOk,
     name: typeof claims.name === 'string' ? claims.name.slice(0, 120) : null,
+    picture:
+      typeof claims.picture === 'string' && /^https:\/\//.test(claims.picture)
+        ? claims.picture.slice(0, 500)
+        : null,
+    locale: typeof claims.locale === 'string' ? claims.locale.slice(0, 20) : null,
+    // A Google Workspace domain the provider vouches for: the person's company.
+    workspace:
+      p.kind === 'google' && typeof claims.hd === 'string' ? claims.hd.slice(0, 200) : null,
   };
+}
+
+/** Where a new person came from: UTM tags and referrer the app saved in a cookie (erp4_src). */
+function sourceOf(req: FastifyRequest): Record<string, string> {
+  try {
+    const raw = cookieOf(req, 'erp4_src');
+    const j = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const out: Record<string, string> = {};
+    for (const k of [
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_content',
+      'utm_term',
+      'ref',
+      'referrer',
+      'landing',
+    ])
+      if (typeof j[k] === 'string' && j[k]) out[k] = (j[k] as string).slice(0, 300);
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Text a visitor chose (name, UTM tags, browser), shortened and with links defused for e-mail. */
+const tame = (v: string | null | undefined, max = 80) =>
+  (v ?? '')
+    .slice(0, max)
+    .replace(/:\/\//g, ' : / / ')
+    .replace(/\bwww\./gi, 'www .');
+
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+/**
+ * A new person signed up: kept for the installation admin (Settings → Login & people → Sign-ups)
+ * and, when ERP4_SIGNUP_NOTIFY and a mail key are set, sent to that address. Never blocks the login.
+ */
+async function signupNotice(
+  runtime: Pool,
+  userId: string,
+  who: Awaited<ReturnType<typeof verifyIdToken>>,
+  provider: string,
+  req: FastifyRequest,
+): Promise<void> {
+  const edition = process.env['ERP4_EDITION'] || 'erp';
+  const source = sourceOf(req);
+  const agent = String(req.headers['user-agent'] ?? '').slice(0, 400);
+  try {
+    await asApp(runtime, (c) =>
+      c.query('select core.signup_log_put($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [
+        userId,
+        who.email,
+        who.name,
+        who.picture ?? null,
+        who.workspace ?? null,
+        who.locale ?? null,
+        provider,
+        edition,
+        JSON.stringify(source),
+        req.ip,
+        agent,
+      ]),
+    );
+  } catch {
+    // The record is a convenience: the account works without it.
+  }
+  void signupMail(who, provider, edition, source, req.ip, agent).catch(() => undefined);
+}
+
+/**
+ * The sign-up e-mail to ERP4_SIGNUP_NOTIFY through Resend. Resolves to what happened, so the admin's
+ * test button can say whether the setup works.
+ */
+async function signupMail(
+  who: Pick<Awaited<ReturnType<typeof verifyIdToken>>, 'email' | 'name' | 'workspace' | 'locale'>,
+  provider: string,
+  edition: string,
+  source: Record<string, string>,
+  ip: string,
+  agent: string,
+  test = false,
+): Promise<{ sent: boolean; reason?: string }> {
+  const to = process.env['ERP4_SIGNUP_NOTIFY'];
+  const key = process.env['ERP4_RESEND_API_KEY'];
+  if (!to) return { sent: false, reason: 'ERP4_SIGNUP_NOTIFY is not set' };
+  if (!key) return { sent: false, reason: 'ERP4_RESEND_API_KEY is not set' };
+  const product =
+    edition === 'erp' ? 'ERP4' : `ERP4 ${edition[0]?.toUpperCase()}${edition.slice(1)}`;
+  const rows: [string, string][] = [
+    ['Name', tame(who.name)],
+    ['E-mail', who.email ?? ''],
+    ['Company domain (Google Workspace)', who.workspace ?? 'personal Google account'],
+    ['Product', product],
+    ['Signed in with', provider],
+    ['Language', who.locale ?? ''],
+    ...Object.entries(source).map(([k, v]) => [k, tame(v)] as [string, string]),
+    ['IP', ip],
+    ['Browser', tame(agent, 120)],
+    ['Time (UTC)', new Date().toISOString().replace('T', ' ').slice(0, 19)],
+  ];
+  const html = `${test ? '<p><i>Test e-mail: this is what a sign-up notice looks like.</i></p>' : ''}<p><b>${esc(tame(who.name) || who.email)}</b> just opened an account on ${esc(product)}.</p>
+<table cellpadding="4" style="border-collapse:collapse;font:14px sans-serif">${rows
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<tr><td style="color:#666">${esc(k)}</td><td>${esc(v)}</td></tr>`)
+    .join('')}</table>
+<p><a href="${esc(publicUrl())}">Open ${esc(product)}</a>: Settings → Login &amp; people → Sign-ups.</p>`;
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      from: process.env['ERP4_MAIL_FROM'] ?? `${product} <onboarding@resend.dev>`,
+      to: to
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+      subject: `${test ? '[Test] ' : ''}New sign-up on ${product}: ${tame(who.name, 60) || who.email}${who.workspace ? ` (${who.workspace})` : ''}`,
+      html,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.ok) return { sent: true };
+  let reason = `mail service answered ${res.status}`;
+  try {
+    const j = (await res.json()) as { message?: unknown };
+    if (typeof j.message === 'string') reason += `: ${j.message.slice(0, 200)}`;
+  } catch {
+    // keep the status alone
+  }
+  return { sent: false, reason };
 }
 
 export function registerAuth(
@@ -342,6 +490,12 @@ export function registerAuth(
   opts: { devAuth: boolean; license?: { assertWritable: (feature: string) => void } },
 ): void {
   const { app, runtime } = deps;
+  const noteSignup = (
+    userId: string,
+    who: Awaited<ReturnType<typeof verifyIdToken>>,
+    provider: string,
+    req: FastifyRequest,
+  ) => signupNotice(runtime, userId, who, provider, req);
   const tooMany = (reply: FastifyReply) =>
     reply
       .code(429)
@@ -643,6 +797,9 @@ export function registerAuth(
             (c) => setupBooks(c, made.company_id, 'USD'),
           );
           userId = made.user_id;
+          await noteSignup(made.user_id, who, p.kind, req);
+          // The source belongs to this sign-up only (a shared computer may sign up someone else).
+          reply.header('set-cookie', 'erp4_src=; Path=/; Max-Age=0; SameSite=Lax');
         }
       }
       await asApp(runtime, (c) =>
@@ -755,7 +912,7 @@ export function registerAuth(
   };
   const refused = (reply: FastifyReply, err: unknown) => {
     const m = (err as { message?: string }).message ?? '';
-    if (/only an owner|only the company owner/.test(m))
+    if (/only an owner|only the company owner|only the installation admin/.test(m))
       return reply.code(403).send({ error: 'forbidden', message: m });
     throw err;
   };
@@ -789,6 +946,49 @@ export function registerAuth(
     }
     // Shown once to the owner, who sends it to the person.
     return { url: `${publicUrl()}/?set_password=${token}`, hours: 72 };
+  });
+
+  // Who opened an account, newest first (the installation admin only).
+  app.get('/v1/auth/signups', async (req, reply) => {
+    const a = await person(req, reply);
+    if (!a) return reply;
+    try {
+      const r = await asApp(runtime, (c) =>
+        c.query('select * from core.signup_list($1,$2)', [a.userId, 500]),
+      );
+      return { signups: r.rows };
+    } catch (err) {
+      return refused(reply, err);
+    }
+  });
+
+  // Sends a sample sign-up notice, so the installation admin can check the e-mail setup.
+  app.post('/v1/auth/signups/test', async (req, reply) => {
+    const a = await person(req, reply);
+    if (!a) return reply;
+    try {
+      await asApp(runtime, (c) => c.query('select * from core.signup_list($1,$2)', [a.userId, 1]));
+    } catch (err) {
+      return refused(reply, err);
+    }
+    try {
+      return await signupMail(
+        {
+          email: 'new.person@example.com',
+          name: 'Test Person',
+          workspace: 'example.com',
+          locale: 'en',
+        },
+        'google',
+        process.env['ERP4_EDITION'] || 'erp',
+        { utm_source: 'test' },
+        req.ip,
+        String(req.headers['user-agent'] ?? '').slice(0, 400),
+        true,
+      );
+    } catch {
+      return { sent: false, reason: 'the mail service could not be reached' };
+    }
   });
 
   app.get('/v1/auth/providers/admin', async (req, reply) => {

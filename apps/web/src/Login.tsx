@@ -447,6 +447,104 @@ export function LogoutButton({ label }: { label: string }) {
   );
 }
 
+// ---------------- Settings: who signed up (installation admin) ----------------
+
+interface Signup {
+  id: string;
+  created_at: string;
+  email: string;
+  name: string | null;
+  picture: string | null;
+  workspace_domain: string | null;
+  edition: string | null;
+  source: Record<string, string>;
+  last_seen: string | null;
+  own_companies: number;
+}
+
+/** New accounts from open sign-up, with where they came from. Hidden for anyone but the admin. */
+export function SignupList() {
+  const { t, i18n } = useTranslation();
+  const q = useQuery({
+    queryKey: ['auth-signups'],
+    queryFn: async () => {
+      const r = await fetch('/v1/auth/signups');
+      if (r.status === 403) return null;
+      if (!r.ok) throw new Error(r.statusText);
+      return ((await r.json()) as { signups: Signup[] }).signups;
+    },
+  });
+  const [test, setTest] = useState<string | null>(null);
+  if (!q.data) return null;
+  const sendTest = async () => {
+    setTest(t('signups.testSending'));
+    const r = await fetch('/v1/auth/signups/test', {
+      method: 'POST',
+      headers: { 'x-erp4-csrf': '1' },
+    }).catch(() => null);
+    const j = r?.ok ? ((await r.json()) as { sent: boolean; reason?: string }) : null;
+    setTest(
+      j?.sent
+        ? t('signups.testSent')
+        : t('signups.testFailed', {
+            reason: j?.reason ?? (r ? `HTTP ${r.status}` : 'network error'),
+          }),
+    );
+  };
+  const when = (v: string | null) =>
+    v ? new Date(v).toLocaleString(i18n.language === 'he' ? 'he-IL' : 'en-US') : '';
+  return (
+    <div className="mt-8">
+      <h2 className="text-sm font-semibold">{t('signups.title', { n: q.data.length })}</h2>
+      <p className="mb-3 text-[12px] text-muted">{t('signups.desc')}</p>
+      <div className="mb-3 flex items-center gap-3">
+        <button type="button" className={button} onClick={() => void sendTest()}>
+          {t('signups.test')}
+        </button>
+        {test && <span className="text-[12px] text-muted">{test}</span>}
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="w-full text-[12px]">
+          <thead className="text-start text-muted">
+            <tr>
+              <th className="px-3 py-2 text-start font-medium">{t('signups.person')}</th>
+              <th className="px-3 py-2 text-start font-medium">{t('signups.company')}</th>
+              <th className="px-3 py-2 text-start font-medium">{t('signups.source')}</th>
+              <th className="px-3 py-2 text-start font-medium">{t('signups.when')}</th>
+              <th className="px-3 py-2 text-start font-medium">{t('signups.lastSeen')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.map((s) => (
+              <tr key={s.id} className="border-t border-line align-top">
+                <td className="px-3 py-2">
+                  <div className="font-medium">{s.name ?? s.email}</div>
+                  <bdi dir="ltr" className="text-muted">
+                    {s.email}
+                  </bdi>
+                </td>
+                <td className="px-3 py-2">
+                  {s.workspace_domain ?? t('signups.personal')}
+                  {s.own_companies > 0 && (
+                    <div className="text-muted">{t('signups.own', { n: s.own_companies })}</div>
+                  )}
+                </td>
+                <td className="px-3 py-2" dir="ltr">
+                  {Object.entries(s.source)
+                    .map(([k, v]) => `${k.replace('utm_', '')}: ${v}`)
+                    .join(' · ') || '·'}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap">{when(s.created_at)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{when(s.last_seen)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 // ---------------- Settings: how people log in (owners) ----------------
 
 interface AdminProvider {
@@ -748,6 +846,7 @@ export function LoginSettings() {
           ))}
         </div>
       </section>
+      <SignupList />
     </div>
   );
 }
