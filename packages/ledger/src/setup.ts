@@ -118,6 +118,14 @@ export async function setupCompanyLedger(
 ): Promise<Map<string, string>> {
   const template = opts.template ?? IL_DISTRIBUTOR_COA;
   const ids = new Map<string, string>();
+  // The main name (name_he, which lists, reports and documents show) is Hebrew only for an
+  // Israeli company; elsewhere it is the English name, so an English company has no Hebrew.
+  const country = (
+    await c.query<{ country: string }>('select country from core.company where id = $1', [
+      opts.companyId,
+    ])
+  ).rows[0]?.country;
+  const he = country === undefined || country === 'IL';
   for (const a of template) {
     const r = await c.query<{ id: string }>(
       `insert into ledger.account (company_id, code, name_he, name_en, type, normal_balance, currency, revalue,
@@ -127,7 +135,7 @@ export async function setupCompanyLedger(
       [
         opts.companyId,
         a.code,
-        a.he,
+        he ? a.he : a.en,
         a.en,
         a.type,
         normal(a.type),

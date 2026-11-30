@@ -101,10 +101,8 @@ describe('demo company', () => {
       );
       if (q.rows[0]) hebrew.push(`${s}.${t}.${c}: ${q.rows[0].v}`);
     }
-    // Allowed: the chart of accounts is bilingual by design (the screens show the UI language),
-    // and the test's seeded owner has a Hebrew display name (spend approvals and notes carry it).
-    const allowed =
-      /^(ledger\.account\.name_he|spend\.approval\.decided_by|spend\.comment\.author): /;
+    // Allowed: the test's seeded owner has a Hebrew display name (spend approvals and notes carry it).
+    const allowed = /^(spend\.approval\.decided_by|spend\.comment\.author): /;
     expect(hebrew.filter((h) => !allowed.test(h))).toEqual([]);
     const people = await get<{ full_name: string }[]>(demo.en, '/v1/e/hr.employee');
     expect(people.map((p) => p.full_name)).toContain('Emily Johnson');

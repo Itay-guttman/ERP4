@@ -114,7 +114,16 @@ export async function setupSpend(
   for (const [code, he, en, max] of STARTER) {
     const id =
       (await accountByCode(c, companyId, code)) ??
-      (await createAccount(c, { companyId, code, nameHe: he, nameEn: en, type: 'expense' })).id;
+      (
+        await createAccount(c, {
+          companyId,
+          code,
+          // The main name in the company's language (an English company has no Hebrew).
+          nameHe: lang === 'he' ? he : en,
+          nameEn: en,
+          type: 'expense',
+        })
+      ).id;
     if (has.rowCount) continue;
     await c.query(
       `insert into exp.category (company_id, created_by, name, account_id, max_amount, receipt_over)
