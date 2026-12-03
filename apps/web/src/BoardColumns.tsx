@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 /**
- * The parts of a monday-style board that are not about one record: the "+" column picker (one
+ * The parts of a board that are not about one record: the "+" column picker (one
  * click adds a column), the column header menu, the row menu, and the Undo toast. Built on ERP4's
  * own commands (ui.addField, ui.renameField, ui.removeField / ui.restoreField, <entity>.archive /
  * <entity>.restore); nothing here deletes data.
@@ -55,26 +55,30 @@ export interface ColDef {
   options?: { value: string; label: { he: string; en: string }; color?: string }[];
 }
 
-const TYPES: { type: ColType; icon: LucideIcon; essential: boolean; color: string }[] = [
-  { type: 'status', icon: CircleDot, essential: true, color: '#00c875' },
-  { type: 'text', icon: Type, essential: true, color: '#fdab3d' },
-  { type: 'people', icon: Users, essential: true, color: '#579bfc' },
-  { type: 'date', icon: Calendar, essential: true, color: '#a25ddc' },
-  { type: 'number', icon: Hash, essential: true, color: '#fdab3d' },
-  { type: 'checkbox', icon: CheckSquare, essential: true, color: '#ff642e' },
-  { type: 'longtext', icon: Text, essential: false, color: '#fdab3d' },
-  { type: 'money', icon: DollarSign, essential: false, color: '#00c875' },
-  { type: 'email', icon: Mail, essential: false, color: '#579bfc' },
-  { type: 'phone', icon: Phone, essential: false, color: '#579bfc' },
-  { type: 'url', icon: Link2, essential: false, color: '#579bfc' },
-  { type: 'rating', icon: Star, essential: false, color: '#ffcb00' },
+const TYPES: { type: ColType; icon: LucideIcon; essential: boolean }[] = [
+  { type: 'status', icon: CircleDot, essential: true },
+  { type: 'text', icon: Type, essential: true },
+  { type: 'people', icon: Users, essential: true },
+  { type: 'date', icon: Calendar, essential: true },
+  { type: 'number', icon: Hash, essential: true },
+  { type: 'checkbox', icon: CheckSquare, essential: true },
+  { type: 'longtext', icon: Text, essential: false },
+  { type: 'money', icon: DollarSign, essential: false },
+  { type: 'email', icon: Mail, essential: false },
+  { type: 'phone', icon: Phone, essential: false },
+  { type: 'url', icon: Link2, essential: false },
+  { type: 'rating', icon: Star, essential: false },
 ];
 
-/** A new status column starts with monday's three labels. */
+/**
+ * A new status column starts with four labels: To do, In progress, Blocked, Done. The values are
+ * stored with each record; 'working_on_it' and 'stuck' stay as the keys older columns already use.
+ */
 export const DEFAULT_STATUS = [
-  { value: 'working_on_it', label: { he: 'בעבודה', en: 'Working on it' }, color: 'orange' },
-  { value: 'stuck', label: { he: 'תקוע', en: 'Stuck' }, color: 'red' },
-  { value: 'done', label: { he: 'בוצע', en: 'Done' }, color: 'green' },
+  { value: 'todo', label: { he: 'לביצוע', en: 'To do' }, color: 'gray' },
+  { value: 'working_on_it', label: { he: 'בתהליך', en: 'In progress' }, color: 'blue' },
+  { value: 'stuck', label: { he: 'חסום', en: 'Blocked' }, color: 'red' },
+  { value: 'done', label: { he: 'הושלם', en: 'Done' }, color: 'green' },
 ];
 
 /** A floating box anchored to an element; closes on outside click or Escape. */
@@ -144,7 +148,7 @@ function MenuItem({
   );
 }
 
-/** monday's "+" at the end of the header: search, then one click adds a column of that type. */
+/** The "+" at the end of the header: search, then one click adds a column of that type. */
 export function AddColumn({ onAdd }: { onAdd: (type: ColType) => Promise<void> }) {
   const { t } = useTranslation();
   const [at, setAt] = useState<DOMRect | null>(null);
@@ -176,11 +180,8 @@ export function AddColumn({ onAdd }: { onAdd: (type: ColType) => Promise<void> }
       onClick={() => void pick(x.type)}
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-hover disabled:opacity-50"
     >
-      <span
-        className="grid h-5 w-5 place-items-center rounded text-white"
-        style={{ background: x.color }}
-      >
-        <x.icon size={12} />
+      <span className="grid h-6 w-6 place-items-center rounded-md border border-line text-muted">
+        <x.icon size={13} />
       </span>
       {name(x.type)}
     </button>
@@ -192,9 +193,9 @@ export function AddColumn({ onAdd }: { onAdd: (type: ColType) => Promise<void> }
         aria-label={t('col.add')}
         title={t('col.add')}
         onClick={(e) => setAt(e.currentTarget.getBoundingClientRect())}
-        className="grid h-full w-full place-items-center text-muted hover:text-fg"
+        className="mx-auto grid h-6 w-6 place-items-center rounded-md text-subtle hover:bg-hover hover:text-fg"
       >
-        <Plus size={16} />
+        <Plus size={14} />
       </button>
       {at && (
         <Float anchor={at} width={320} onClose={() => setAt(null)}>
@@ -261,11 +262,11 @@ export function ColumnHeader({
     );
   };
   return (
-    <div className="group/h flex items-center justify-center gap-1">
+    <div className="group/h flex items-center gap-1">
       {edit ? (
         <input
           autoFocus
-          className="w-full rounded border border-brand bg-bg px-1 text-center text-fg outline-none"
+          className="w-full rounded border border-brand bg-bg px-1 text-fg outline-none"
           value={v}
           onChange={(e) => setV(e.target.value)}
           onBlur={() => void done()}
@@ -320,7 +321,7 @@ export function ColumnHeader({
   );
 }
 
-/** monday's row menu, opened from the "..." beside a row. */
+/** The row menu, opened from the "..." beside a row. */
 export function RowMenu({
   onOpen,
   onAddSub,
@@ -390,13 +391,13 @@ function ToastItem({ x, onDone }: { x: Toast; onDone: (id: number) => void }) {
   return (
     <div
       role="status"
-      className="flex items-center gap-4 rounded-lg bg-[#00854d] px-4 py-2.5 text-[13px] text-white shadow-2xl"
+      className="flex items-center gap-4 rounded-lg bg-primary px-4 py-2.5 text-[13px] text-primary-fg shadow-2xl"
     >
       <span>{x.text}</span>
       {x.undo && (
         <button
           type="button"
-          className="rounded border border-white/70 px-2.5 py-0.5 font-medium hover:bg-white/10"
+          className="rounded border border-current/40 px-2.5 py-0.5 font-medium hover:bg-current/10"
           onClick={() => {
             onDone(x.id);
             void x.undo?.();
@@ -408,7 +409,7 @@ function ToastItem({ x, onDone }: { x: Toast; onDone: (id: number) => void }) {
       <button
         type="button"
         aria-label="×"
-        className="text-white/80 hover:text-white"
+        className="opacity-70 hover:opacity-100"
         onClick={() => onDone(x.id)}
       >
         ×

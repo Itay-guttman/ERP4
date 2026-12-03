@@ -306,13 +306,13 @@ export function AddTable({
 }
 
 /**
- * A new table as in monday.com: just a name, and it starts with four columns you can rename,
+ * A new table from just a name: it starts with four columns you can rename,
  * hide or add to: Name, Status, Owner, Date.
  */
 export function quickTablePlan(name: string, parent?: { entity: string; form: string }) {
   const entity = toKey(name, 'tbl', 35);
   const label = { he: name, en: name };
-  // monday's four: the item, its owner, status and date.
+  // The four starting columns: the item, its owner, status and date.
   const fields = [
     { key: 'name', type: 'short_text', label: { he: 'פריט', en: 'Item' }, required: true },
     { key: 'owner', type: 'short_text', label: { he: 'אחראי', en: 'Owner' }, required: false },
@@ -323,9 +323,9 @@ export function quickTablePlan(name: string, parent?: { entity: string; form: st
       required: false,
       options: {
         choices: [
-          { key: 'todo', he: 'לא התחיל', en: 'Not started', color: 'gray' },
-          { key: 'working', he: 'בעבודה', en: 'Working on it', color: 'orange' },
-          { key: 'stuck', he: 'תקוע', en: 'Stuck', color: 'red' },
+          { key: 'todo', he: 'לביצוע', en: 'To do', color: 'gray' },
+          { key: 'working', he: 'בתהליך', en: 'In progress', color: 'blue' },
+          { key: 'stuck', he: 'חסום', en: 'Blocked', color: 'red' },
           { key: 'done', he: 'הושלם', en: 'Done', color: 'green' },
         ],
       },

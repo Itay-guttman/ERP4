@@ -14,8 +14,8 @@ import {
 
 /**
  * The Spend apps (ops/plans/2026-11-30-spend-apps.md) described for the entity engine: each table
- * becomes a monday-style screen with Priority-style sub-screens (lines, quotes, approval steps
- * hang under their document), and REST and MCP commands. Status, totals and links are read only:
+ * becomes a screen with sub-screens (lines, quotes, approval steps hang under their
+ * document), and REST and MCP commands. Status, totals and links are read only:
  * the domain commands (submit, approve, post, pay) set them, and the database refuses them from
  * the generic update (migration 0073).
  */

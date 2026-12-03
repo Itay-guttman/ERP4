@@ -294,14 +294,9 @@ export function ColumnMenu({
   onFilter,
   onRename,
   onHide,
-  statusStyle,
-  onStatusStyle,
 }: {
   label: string;
   kind: ColKind;
-  /** Status columns: how they look (fill like monday, or a pill). */
-  statusStyle?: 'fill' | 'pill' | undefined;
-  onStatusStyle?: ((s: 'fill' | 'pill') => void) | undefined;
   /** Every distinct shown text of this column (before its own filter). */
   values: string[];
   filter: ColFilter | undefined;
@@ -398,15 +393,6 @@ export function ColumnMenu({
                   : undefined
               }
               onCancel={() => setOpen(false)}
-              statusStyle={statusStyle}
-              onStatusStyle={
-                onStatusStyle
-                  ? (st) => {
-                      onStatusStyle(st);
-                      setOpen(false);
-                    }
-                  : undefined
-              }
             />
           </div>,
           document.body,
@@ -426,11 +412,7 @@ function MenuBody({
   onRename,
   onHide,
   onCancel,
-  statusStyle,
-  onStatusStyle,
 }: {
-  statusStyle?: 'fill' | 'pill' | undefined;
-  onStatusStyle?: ((s: 'fill' | 'pill') => void) | undefined;
   label: string;
   kind: ColKind;
   values: string[];
@@ -651,32 +633,6 @@ function MenuBody({
           {t('grid.cancel')}
         </button>
       </div>
-      {statusStyle && onStatusStyle && (
-        <>
-          <div className="my-1 border-t border-line" />
-          <div className="px-2 pb-1 text-[11px] text-muted">{t('status.style')}</div>
-          <div className="grid grid-cols-2 gap-1.5 px-1">
-            {(['fill', 'pill'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => onStatusStyle(st)}
-                className={`flex h-9 items-center justify-center rounded-md border ${statusStyle === st ? 'border-brand' : 'border-line hover:bg-hover'}`}
-              >
-                {st === 'fill' ? (
-                  <span className="h-full w-full rounded-[5px] bg-[#00c875] py-2 text-center text-[11px] font-medium text-white">
-                    {t('status.fill')}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-[#00c875] px-2.5 py-0.5 text-[11px] font-medium text-white">
-                    {t('status.pill')}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
       {(onRename || onHide) && <div className="my-1 border-t border-line" />}
       {onRename && (
         <button type="button" className={item} onClick={onRename}>

@@ -20,7 +20,7 @@ need a paid license.
 - **Sales and receivables, purchasing and payables:** sales and purchase orders, deliveries,
   invoices, receipts, credit notes, vendor bills, payments, aging and withholding tax.
 - **Inventory and banking:** stock by warehouse, landed cost, bank accounts and reconciliation.
-- **Projects and boards:** monday-style boards with groups, sub-items, owners, statuses and
+- **Projects and boards:** boards with groups, sub-items, owners, statuses and
   updates, plus kanban and card views.
 - **Prompt-built screens:** add fields, tables and screens by describing them, without an
   implementer.

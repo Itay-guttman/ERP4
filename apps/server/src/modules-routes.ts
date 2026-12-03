@@ -14,7 +14,7 @@ import { defineCommand, defineQuery, type Deps } from './api-surface.ts';
 import { registerModules } from './entity-routes.ts';
 import { FORMS } from './forms.ts';
 
-/** monday's palette, by name (the web maps names to colours). */
+/** The status palette, by name (the web maps names to colours). */
 const STATUS_COLORS = [
   'gray',
   'blue',
@@ -257,7 +257,7 @@ export function registerFoundations(deps: Deps): void {
     name: 'ui.addField',
     module: 'ui',
     summary:
-      'Add a column of a given type to a screen for the whole company (monday-style "+"); values are stored with each record.',
+      'Add a column of a given type to a screen for the whole company (the "+" at the end of the header); values are stored with each record.',
     input: addFieldInput,
     operationKey: false,
     entity: 'ui.custom_field',
@@ -268,7 +268,7 @@ export function registerFoundations(deps: Deps): void {
     name: 'ui.setStatusOptions',
     module: 'ui',
     summary:
-      'Edit the labels of an added status column (monday-style): rename, recolour, add, reorder or remove labels no record uses.',
+      'Edit the labels of an added status column: rename, recolour, add, reorder or remove labels no record uses.',
     input: z.object({
       companyId: z.uuid(),
       entity: z.string().regex(/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/),
@@ -318,7 +318,7 @@ export function registerFoundations(deps: Deps): void {
   defineCommand(deps, {
     name: 'ui.renameField',
     module: 'ui',
-    summary: 'Rename a column the company added (monday-style, from the column header).',
+    summary: 'Rename a column the company added (from the column header).',
     input: z.object({ ...fieldRef, label: fieldLabel }),
     operationKey: false,
     entity: 'ui.custom_field',
@@ -444,7 +444,7 @@ export function registerFoundations(deps: Deps): void {
         )
         .refine((m) => Object.keys(m).length <= 50)
         .optional(),
-      /** Status columns: the whole cell coloured (fill) or a pill. */
+      /** Ignored: kept so older callers still validate (statuses always show as a pill). */
       styles: z
         .record(z.string().regex(/^[a-z][a-z0-9_]{0,62}$/), z.enum(['fill', 'pill']))
         .refine((w) => Object.keys(w).length <= 300)
@@ -481,7 +481,7 @@ export function registerFoundations(deps: Deps): void {
     name: 'ui.setChildren',
     module: 'ui',
     summary:
-      "Arrange a screen's sub-screens for the company (Priority's sub-levels): their order, and which are hidden.",
+      "Arrange a screen's sub-screens for the company (its sub-levels): their order, and which are hidden.",
     input: z.object({
       companyId: z.uuid(),
       view: z.string().regex(/^[a-z][a-z0-9_.]{0,100}$/),

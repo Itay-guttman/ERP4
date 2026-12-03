@@ -5,19 +5,19 @@ import { Columns3, LayoutGrid, Plus, Table2 } from 'lucide-react';
 import { command, read } from './finance.ts';
 import { loc, ModulePage, useUiModules } from './ModulePages.tsx';
 import { Screen, useSources } from './Screen.tsx';
-import { BoardToolbar, MondayBoard, useEmployees } from './MondayBoard.tsx';
-import { STATUS_HEX } from './status.tsx';
+import { BoardToolbar, ProjectBoard, useEmployees } from './Board.tsx';
+import { STATUS_HEX, StatusChip } from './status.tsx';
 import { Tabs } from './ui.tsx';
 
 /**
- * Tasks & projects, monday-style: each project is a board (table, kanban or cards), split into
- * coloured groups; each item has monday's four columns (item, owner, status, date), an updates
- * panel and sub-items under it. Selecting a task also opens its other child screens below it.
+ * Tasks & projects: each project is a board (list, kanban or cards), split into sections
+ * (groups); each task has four columns (task, owner, status, date), a comments panel and
+ * subtasks under it. Selecting a task also opens its other child screens below it.
  */
 
 type Row = Record<string, unknown> & { id: string };
 type View = 'table' | 'kanban' | 'cards';
-/** monday's four columns: the item (its name), owner, status and date. */
+/** The board's four columns: the task (its name), owner, status and date. */
 const BOARD_COLUMNS = ['assignee_id', 'status', 'due_date'];
 const GROUP_COLORS = ['blue', 'green', 'purple', 'orange', 'pink', 'teal', 'red', 'navy'];
 const PROJECT_COLOR: Record<string, string> = {
@@ -143,7 +143,7 @@ function BoardView() {
   const done = all.filter((x) => x['status'] === 'done').length;
   const refresh = () => void qc.invalidateQueries({ queryKey: ['entity'] });
 
-  /** A new board opens like monday's: two groups with sample items, statuses, dates, sub-items. */
+  /** A new board starts with two groups of sample tasks (statuses, dates, subtasks) to edit. */
   const newBoard = async () => {
     const name = window.prompt(t('board.boardName'));
     if (!name?.trim()) return;
@@ -280,14 +280,10 @@ function BoardView() {
             <div className="grid gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-xl font-semibold tracking-tight">{String(project['name'])}</h1>
-                <span
-                  className="rounded-full px-2.5 py-0.5 text-[12px] font-medium text-white"
-                  style={{
-                    background: statusHex(project['status']),
-                  }}
-                >
-                  {statusLabel(project['status'])}
-                </span>
+                <StatusChip
+                  label={statusLabel(project['status'])}
+                  hex={statusHex(project['status']) as string}
+                />
                 <span className="text-[12px] text-muted">
                   {[project['start_date'], project['end_date']].filter(Boolean).join(' – ')}
                 </span>
@@ -364,7 +360,7 @@ function BoardView() {
                   onPerson={setPersonFilter}
                   onNewItem={() => setNewItem((n) => n + 1)}
                 />
-                <MondayBoard
+                <ProjectBoard
                   key={project.id}
                   projectId={project.id}
                   groups={[
@@ -373,7 +369,7 @@ function BoardView() {
                       name: String(g['name'] ?? ''),
                       color: String(g['color'] ?? 'blue'),
                     })),
-                    // Items with no group still show (monday has none, older data may).
+                    // Tasks with no group still show (new ones always get a group; older data may not).
                     ...(all.some((x) => !x['group_id'])
                       ? [{ id: '', name: t('board.noGroup'), color: 'gray' }]
                       : []),

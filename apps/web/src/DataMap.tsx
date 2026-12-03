@@ -217,7 +217,7 @@ export function DataMap() {
     return () => el.removeEventListener('wheel', wheel);
   });
 
-  /** New table (or a sub-table under one of your own tables), monday-style. */
+  /** New table (or a sub-table under one of your own tables), from just a name. */
   const addTable = async (parent?: Source) => {
     const name = window.prompt(parent ? t('map.childName') : t('map.tableName'));
     if (!name?.trim()) return;

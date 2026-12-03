@@ -10,8 +10,8 @@ archive:
 | Expenses        | הוצאות עובדים           | Snap a receipt, AI fills it in, reports, policy, approval, posting and reimbursement          |
 | Approvals       | אישורים וארכיון         | What waits for approval, the approval rules, comments, and the archive of every original file |
 
-Every table is a monday-style screen (add columns with "+", statuses, people, Undo), and every
-record opens its sub-screens below it, as in Priority: an invoice shows its lines, approval steps
+Every table is a board-style screen (add columns with "+", statuses, people, Undo), and every
+record opens its sub-screens below it: an invoice shows its lines, approval steps
 and comments, and next to them the original PDF.
 
 ## How a document moves

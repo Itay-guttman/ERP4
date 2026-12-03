@@ -35,7 +35,7 @@ afterAll(async () => {
   await db.drop();
 });
 
-describe('monday-style boards', () => {
+describe('project boards', () => {
   it('adds a People column, sets it, renames it, removes and restores it with its values', async () => {
     const project = await cmd('proj.project.create', { name: 'Launch' });
     const task = await cmd('proj.task.create', { title: 'Homepage', project_id: project.id });

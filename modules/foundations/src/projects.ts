@@ -5,8 +5,8 @@ export const projects: ModuleDef = {
   key: 'proj',
   label: L('משימות ופרויקטים', 'Tasks & projects'),
   summary: L(
-    'לוחות עבודה כמו במאנדיי: פרויקטים, קבוצות, משימות, תתי-משימות, עדכונים ודיווחי שעות',
-    'monday-style boards: projects, groups, tasks, sub-items, updates and time entries',
+    'לוחות עבודה עם קבוצות: פרויקטים, משימות, תתי-משימות, עדכונים ודיווחי שעות',
+    'Boards with groups: projects, tasks, sub-items, updates and time entries',
   ),
   entities: [
     {
@@ -59,10 +59,10 @@ export const projects: ModuleDef = {
         ref('assignee_id', 'אחראי', 'Owner', 'hr.employee'),
         status('status', 'סטטוס', 'Status', [
           ['todo', 'לביצוע', 'To do'],
-          ['in_progress', 'בעבודה', 'Working on it'],
-          ['stuck', 'תקוע', 'Stuck'],
+          ['in_progress', 'בתהליך', 'In progress'],
+          ['stuck', 'חסום', 'Blocked'],
           ['review', 'בבדיקה', 'In review'],
-          ['done', 'בוצע', 'Done'],
+          ['done', 'הושלם', 'Done'],
         ]),
         status('priority', 'עדיפות', 'Priority', [
           ['critical', 'קריטי', 'Critical'],
@@ -90,9 +90,9 @@ export const projects: ModuleDef = {
         ref('assignee_id', 'אחראי', 'Owner', 'hr.employee'),
         status('status', 'סטטוס', 'Status', [
           ['todo', 'לביצוע', 'To do'],
-          ['in_progress', 'בעבודה', 'Working on it'],
-          ['stuck', 'תקוע', 'Stuck'],
-          ['done', 'בוצע', 'Done'],
+          ['in_progress', 'בתהליך', 'In progress'],
+          ['stuck', 'חסום', 'Blocked'],
+          ['done', 'הושלם', 'Done'],
         ]),
         date('due_date', 'תאריך יעד', 'Due date'),
       ],

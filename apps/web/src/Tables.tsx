@@ -98,9 +98,9 @@ const STUDIO_TYPE: Record<CustomType, string> = {
   people: 'person',
 };
 const STATUS_CHOICES = [
-  { key: 'todo', he: 'לא התחיל', en: 'Not started', color: 'gray' },
-  { key: 'working', he: 'בעבודה', en: 'Working on it', color: 'orange' },
-  { key: 'stuck', he: 'תקוע', en: 'Stuck', color: 'red' },
+  { key: 'todo', he: 'לביצוע', en: 'To do', color: 'gray' },
+  { key: 'working', he: 'בתהליך', en: 'In progress', color: 'blue' },
+  { key: 'stuck', he: 'חסום', en: 'Blocked', color: 'red' },
   { key: 'done', he: 'הושלם', en: 'Done', color: 'green' },
 ];
 
@@ -200,7 +200,7 @@ export function Tables({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => setNewTable(openNewTable), [openNewTable]);
-  /** monday-style: a name, Enter, and the table exists with four editable columns. */
+  /** A name, Enter, and the table exists with four editable columns. */
   const quickCreate = async (name: string, parent?: { entity: string; form: string }) => {
     if (!name.trim() || busy) return;
     setBusy(true);
@@ -214,7 +214,7 @@ export function Tables({
       setErr(r.issues.join('; '));
       return;
     }
-    // Like a new monday board: a few sample items to see how the table works (edit or delete them).
+    // A few sample items to show how the table works (edit or delete them).
     if (!parent) {
       const day = (n: number) => {
         const d = new Date(Date.now() + n * 86_400_000);

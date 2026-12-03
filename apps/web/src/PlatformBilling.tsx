@@ -264,11 +264,7 @@ function Subs() {
                     {String(s['plan_name'] ?? s['provider_price'] ?? '')}
                   </td>
                   <td className="px-3 py-2">
-                    <StatusChip
-                      label={st}
-                      hex={STATUS_HEX[STATUS_COLOR[st] ?? 'gray'] as string}
-                      style="pill"
-                    />
+                    <StatusChip label={st} hex={STATUS_HEX[STATUS_COLOR[st] ?? 'gray'] as string} />
                     {Boolean(s['cancel_at_period_end']) && (
                       <div className="text-[11px] text-orange-500">{t('bill.endsAtPeriod')}</div>
                     )}

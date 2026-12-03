@@ -12,12 +12,13 @@ import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ListTree,
   Maximize2,
-  MessageCircle,
-  MessageSquarePlus,
+  MessageSquare,
   Plus,
   Search,
   UserRound,
@@ -38,9 +39,9 @@ import {
 } from './BoardColumns.tsx';
 
 /**
- * A board exactly like monday's: groups of items, each item with monday's four columns (item,
- * owner, status, date) and an updates bubble; sub-items open under their item in their own small
- * table; the item opens in a side panel (updates and activity log). Every cell edits in place.
+ * A project board: sections (groups) of tasks, each task with four columns (task, owner, status,
+ * date), a round check that completes it and a comment icon; subtasks open indented under their
+ * task; the task opens in a side panel (comments and activity). Every cell edits in place.
  */
 
 type Row = Record<string, unknown> & { id: string };
@@ -51,24 +52,21 @@ interface Employee {
 }
 type Labels = Record<string, { he: string; en: string; color?: string }>;
 
+/** The built-in task statuses (values are stored; the company may rename and recolour them). */
 const TASK_STATUS: StatusOption[] = [
-  { value: 'todo', label: { he: 'לא התחיל', en: 'Not started' }, color: 'gray' },
-  { value: 'in_progress', label: { he: 'בעבודה', en: 'Working on it' }, color: 'orange' },
-  { value: 'stuck', label: { he: 'תקוע', en: 'Stuck' }, color: 'red' },
+  { value: 'todo', label: { he: 'לביצוע', en: 'To do' }, color: 'gray' },
+  { value: 'in_progress', label: { he: 'בתהליך', en: 'In progress' }, color: 'blue' },
+  { value: 'stuck', label: { he: 'חסום', en: 'Blocked' }, color: 'red' },
   { value: 'review', label: { he: 'בבדיקה', en: 'In review' }, color: 'purple' },
-  { value: 'done', label: { he: 'בוצע', en: 'Done' }, color: 'green' },
+  { value: 'done', label: { he: 'הושלם', en: 'Done' }, color: 'green' },
 ];
 const SUB_STATUS = TASK_STATUS.filter((o) => o.value !== 'review');
-const AVATAR = [
-  '#579bfc',
-  '#a25ddc',
-  '#00c875',
-  '#fdab3d',
-  '#ff158a',
-  '#4eccc6',
-  '#df2f4a',
-  '#225091',
-];
+const AVATAR = ['blue', 'violet', 'teal', 'orange', 'pink', 'indigo', 'rose', 'sea'].map(
+  (n) => STATUS_HEX[n] as string,
+);
+/** Header and body cells: horizontal lines only, labels at the start. */
+const TH = 'border-b border-line px-3 py-2 text-start text-[12px] font-medium';
+const TD = 'border-b border-line';
 
 const loc = (l: Localized, lang: string) => (lang === 'he' ? l.he : l.en);
 const initials = (name: string) =>
@@ -81,7 +79,7 @@ const initials = (name: string) =>
     .toUpperCase();
 const avatarColor = (id: string) =>
   AVATAR[[...id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AVATAR.length] as string;
-/** monday's date: "Sep 17" this year, "Sep 17, 2025" otherwise. */
+/** A short date: "Sep 17" this year, "Sep 17, 2025" otherwise. */
 const shortDate = (v: unknown, lang: string) => {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v)) return '';
   const [y, m, d] = v.slice(0, 10).split('-').map(Number) as [number, number, number];
@@ -104,7 +102,7 @@ export interface BoardGroup {
   color: string;
 }
 
-export function MondayBoard({
+export function ProjectBoard({
   projectId,
   groups,
   tasks,
@@ -301,7 +299,7 @@ export function MondayBoard({
     return n;
   };
   const Side = lang === 'he' ? ChevronLeft : ChevronRight;
-  // monday order: oldest first, so a new item lands just above the add row.
+  // Oldest first, so a new task lands just above the add row.
   const byAge = (a: Row, b: Row) =>
     String(a['created_at'] ?? '').localeCompare(String(b['created_at'] ?? ''));
   const cellProps = { people, lang, onSaveOptions: saveOptions };
@@ -317,61 +315,52 @@ export function MondayBoard({
         </div>
       )}
       {groups.map((g, gi) => {
-        const color = STATUS_HEX[g.color] ?? STATUS_HEX['blue'] ?? '#579bfc';
+        const color = STATUS_HEX[g.color] ?? (STATUS_HEX['blue'] as string);
         const items = tasks
           .filter((x) => String(x['group_id'] ?? '') === g.id && visible(x))
           .sort(byAge);
         const subCount = items.reduce((n, x) => n + (byTask.get(x.id)?.length ?? 0), 0);
         const collapsed = closedGroups.has(g.id);
-        const span = 6 + taskCols.length + 1;
+        const span = 5 + taskCols.length + 1;
+        // A footer only when an added column has something to total.
+        const footer = taskCols.some((c) => ['status', 'number', 'money'].includes(c.type));
         return (
           <section key={g.id}>
-            <button
-              type="button"
-              onClick={() => setClosedGroups((s) => toggle(s, g.id))}
-              className="mb-2 flex items-center gap-2"
-            >
-              {collapsed ? (
-                <Side size={18} style={{ color }} />
-              ) : (
-                <ChevronDown size={18} style={{ color }} />
-              )}
-              <span className="text-[17px] font-semibold" style={{ color }}>
-                {g.name}
-              </span>
-              <span className="text-[13px] text-muted">
+            {/* The section header: caret, a small colour dot, the name, counts per status. */}
+            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button
+                type="button"
+                onClick={() => setClosedGroups((s) => toggle(s, g.id))}
+                aria-expanded={!collapsed}
+                className="-ms-1 flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-hover"
+              >
+                {collapsed ? (
+                  <Side size={16} className="text-muted" />
+                ) : (
+                  <ChevronDown size={16} className="text-muted" />
+                )}
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+                <span className="text-[15px] font-semibold text-fg">{g.name}</span>
+              </button>
+              <span className="text-[12px] text-muted">
                 {subCount
                   ? t('mb.countSubs', { n: items.length, s: subCount })
                   : t('mb.count', { n: items.length })}
               </span>
-            </button>
+              <StatusCounts rows={items} field="status" options={taskStatus} lang={lang} />
+            </div>
             {!collapsed && (
-              <div className="overflow-x-auto pb-1">
-                <table
-                  className="min-w-full border-separate border-spacing-0 text-[13.5px]"
-                  style={{ borderInlineStart: `6px solid ${color}`, borderRadius: 6 }}
-                >
-                  <thead>
-                    <tr className="text-muted">
-                      <th className="w-10 border-y border-e border-line" />
-                      <th className="min-w-72 border-y border-e border-line px-3 py-2 text-center font-normal">
-                        {t('mb.item')}
-                      </th>
-                      <th className="w-12 border-y border-e border-line" />
-                      <th className="w-24 border-y border-e border-line px-2 py-2 text-center font-normal">
-                        {t('mb.owner')}
-                      </th>
-                      <th className="w-36 border-y border-e border-line px-2 py-2 text-center font-normal">
-                        {t('mb.status')}
-                      </th>
-                      <th className="w-36 border-y border-e border-line px-2 py-2 text-center font-normal">
-                        {t('mb.date')}
-                      </th>
+              <div className="overflow-x-auto rounded-lg border border-line">
+                <table className="min-w-full border-collapse text-[13px]">
+                  <thead className="bg-panel text-muted">
+                    <tr>
+                      <th className={`${TH} w-9 px-0`} />
+                      <th className={`${TH} min-w-72`}>{t('mb.item')}</th>
+                      <th className={`${TH} w-28`}>{t('mb.owner')}</th>
+                      <th className={`${TH} w-40`}>{t('mb.status')}</th>
+                      <th className={`${TH} w-32`}>{t('mb.date')}</th>
                       {taskCols.map((c) => (
-                        <th
-                          key={c.key}
-                          className="w-36 min-w-32 border-y border-e border-line px-2 py-2 text-center font-normal"
-                        >
+                        <th key={c.key} className={`${TH} w-36 min-w-32`}>
                           <ColumnHeader
                             col={c}
                             lang={lang}
@@ -380,7 +369,7 @@ export function MondayBoard({
                           />
                         </th>
                       ))}
-                      <th className="w-10 border-y border-line">
+                      <th className={`${TH} w-10 px-1`}>
                         <AddColumn onAdd={(type) => addColumn('proj.task', type)} />
                       </th>
                     </tr>
@@ -389,18 +378,12 @@ export function MondayBoard({
                     {items.map((r) => {
                       const children = byTask.get(r.id) ?? [];
                       const isOpen = open.has(r.id);
+                      const comments = updateCount.get(r.id) ?? 0;
                       return (
                         <Fragment key={r.id}>
-                          <tr className="group hover:bg-hover">
-                            <td className="border-b border-e border-line text-center">
-                              <span className="group-hover:hidden">
-                                <input
-                                  type="checkbox"
-                                  aria-label={t('mb.select')}
-                                  className="accent-brand"
-                                />
-                              </span>
-                              <span className="hidden justify-center group-hover:flex">
+                          <tr className="group transition-colors hover:bg-hover/60">
+                            <td className={`${TD} text-center`}>
+                              <span className="flex justify-center opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                                 <RowMenu
                                   onOpen={() => setPanel({ row: r, tab: 'updates' })}
                                   onAddSub={() => setOpen((s) => new Set(s).add(r.id))}
@@ -409,44 +392,57 @@ export function MondayBoard({
                                 />
                               </span>
                             </td>
-                            <td className="border-b border-e border-line px-2 py-1.5">
+                            <td className={`${TD} px-2 py-1.5`}>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   aria-label={t('mb.subitems')}
                                   title={t('mb.subitems')}
+                                  aria-expanded={isOpen}
                                   onClick={() => setOpen((s) => toggle(s, r.id))}
-                                  className={`shrink-0 text-muted hover:text-fg ${children.length || isOpen ? '' : 'opacity-0 group-hover:opacity-100'}`}
+                                  className={`grid h-5 w-5 shrink-0 place-items-center rounded text-muted hover:bg-hover hover:text-fg ${children.length || isOpen ? '' : 'opacity-0 group-hover:opacity-100'}`}
                                 >
-                                  {isOpen ? <ChevronDown size={15} /> : <Side size={15} />}
+                                  {isOpen ? <ChevronDown size={14} /> : <Side size={14} />}
                                 </button>
+                                <CompleteCheck
+                                  value={r['status']}
+                                  options={taskStatus}
+                                  onPick={(v) => save('proj.task', r.id, { status: v })}
+                                />
                                 <EditableText
                                   value={String(r['title'] ?? '')}
+                                  muted={r['status'] === 'done'}
                                   onSave={(v) => save('proj.task', r.id, { title: v })}
                                 />
                                 {children.length > 0 && (
-                                  <span className="rounded bg-secondary px-1.5 text-[11px] text-muted">
+                                  <button
+                                    type="button"
+                                    title={t('mb.subitems')}
+                                    aria-label={t('mb.subitems')}
+                                    aria-expanded={isOpen}
+                                    onClick={() => setOpen((s) => toggle(s, r.id))}
+                                    className="flex shrink-0 items-center gap-0.5 rounded px-1 text-[11px] text-muted hover:bg-hover"
+                                  >
+                                    <ListTree size={12} />
                                     {children.length}
-                                  </span>
+                                  </button>
                                 )}
+                                <CommentButton
+                                  n={comments}
+                                  onClick={() => setPanel({ row: r, tab: 'updates' })}
+                                />
                                 <button
                                   type="button"
                                   aria-label={t('mb.openItem')}
                                   title={t('mb.openItem')}
                                   onClick={() => setPanel({ row: r, tab: 'updates' })}
-                                  className="ms-auto shrink-0 text-muted opacity-0 hover:text-fg group-hover:opacity-100"
+                                  className="shrink-0 text-muted opacity-0 hover:text-fg group-hover:opacity-100"
                                 >
-                                  <Maximize2 size={14} />
+                                  <Maximize2 size={13} />
                                 </button>
                               </div>
                             </td>
-                            <td className="border-b border-e border-line text-center">
-                              <UpdatesBubble
-                                n={updateCount.get(r.id) ?? 0}
-                                onClick={() => setPanel({ row: r, tab: 'updates' })}
-                              />
-                            </td>
-                            <td className="border-b border-e border-line text-center">
+                            <td className={TD}>
                               <OwnerCell
                                 value={(r['assignee_id'] as string | null) ?? null}
                                 people={people}
@@ -475,11 +471,11 @@ export function MondayBoard({
                                 onSave={(v) => save('proj.task', r.id, { custom: { [c.key]: v } })}
                               />
                             ))}
-                            <td className="border-b border-line" />
+                            <td className={TD} />
                           </tr>
                           {isOpen && (
                             <tr>
-                              <td colSpan={span} className="border-b border-line py-2 ps-10 pe-2">
+                              <td colSpan={span} className={`${TD} bg-panel/40 py-2 ps-16 pe-2`}>
                                 <SubItems
                                   rows={children}
                                   cols={subCols}
@@ -505,8 +501,8 @@ export function MondayBoard({
                       );
                     })}
                     <tr>
-                      <td className="border-b border-e border-line" />
-                      <td colSpan={span - 1} className="border-b border-line px-2 py-1">
+                      <td />
+                      <td colSpan={span - 1} className="px-2 py-1">
                         <AddRow
                           inputRef={gi === 0 ? firstAdd : undefined}
                           placeholder={t('mb.addItem')}
@@ -520,20 +516,18 @@ export function MondayBoard({
                         />
                       </td>
                     </tr>
-                    {/* monday's footer: how each status column splits, and each number's sum. */}
-                    <tr>
-                      <td colSpan={4} />
-                      <td className="px-1 py-1.5">
-                        <StatusBar rows={items} field="status" options={taskStatus} />
-                      </td>
-                      <td />
-                      {taskCols.map((c) => (
-                        <td key={c.key} className="px-1 py-1.5">
-                          <Summary col={c} rows={items} lang={lang} />
-                        </td>
-                      ))}
-                      <td />
-                    </tr>
+                    {/* Totals of the added columns: counts per label, sums of numbers. */}
+                    {footer && (
+                      <tr className="border-t border-line bg-panel/60">
+                        <td colSpan={5} />
+                        {taskCols.map((c) => (
+                          <td key={c.key} className="px-3 py-1.5">
+                            <Summary col={c} rows={items} lang={lang} />
+                          </td>
+                        ))}
+                        <td />
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -578,7 +572,7 @@ function CustomCell({
   onSaveOptions: (c: ColDef, o: StatusOption[]) => Promise<void>;
 }) {
   const v = customValue(row, col.key);
-  const td = 'border-b border-e border-line';
+  const td = TD;
   switch (col.type) {
     case 'status':
       return (
@@ -592,7 +586,7 @@ function CustomCell({
       );
     case 'people':
       return (
-        <td className={`${td} text-center`}>
+        <td className={td}>
           <OwnerCell
             value={(v as string | null) ?? null}
             people={people}
@@ -604,10 +598,10 @@ function CustomCell({
       return <DateCell value={v} lang={lang} onPick={(x) => onSave(x)} />;
     case 'checkbox':
       return (
-        <td className={`${td} text-center`}>
+        <td className={`${td} px-3`}>
           <input
             type="checkbox"
-            className="h-4 w-4 accent-[#00c875]"
+            className="h-4 w-4 accent-brand"
             checked={v === true}
             onChange={(e) => onSave(e.target.checked)}
           />
@@ -616,7 +610,7 @@ function CustomCell({
     case 'rating': {
       const n = typeof v === 'number' ? v : 0;
       return (
-        <td className={`${td} text-center`}>
+        <td className={`${td} px-3`}>
           <span className="inline-flex gap-0.5">
             {[1, 2, 3, 4, 5].map((i) => (
               <button
@@ -624,7 +618,7 @@ function CustomCell({
                 type="button"
                 aria-label={`${i}`}
                 onClick={() => onSave(i === n ? 0 : i)}
-                className={i <= n ? 'text-[#ffcb00]' : 'text-line hover:text-[#ffcb00]/60'}
+                className={i <= n ? 'text-amber-400' : 'text-subtle/50 hover:text-amber-400/70'}
               >
                 ★
               </button>
@@ -636,7 +630,7 @@ function CustomCell({
     case 'number':
     case 'money':
       return (
-        <td className={`${td} px-2 text-end tabular-nums`}>
+        <td className={`${td} px-3 text-end tabular-nums`}>
           <EditableText
             value={v === null || v === undefined ? '' : String(v)}
             numeric
@@ -647,7 +641,7 @@ function CustomCell({
       );
     default:
       return (
-        <td className={`${td} px-2`}>
+        <td className={`${td} px-3`}>
           <div className="flex items-center gap-1">
             <EditableText
               value={v === null || v === undefined ? '' : String(v)}
@@ -663,15 +657,16 @@ function CustomCell({
   }
 }
 
-/** A footer cell: status split for status columns, the sum for numbers. */
+/** A footer cell: counts per label for status columns, the sum for numbers. */
 function Summary({ col, rows, lang }: { col: ColDef; rows: Row[]; lang: string }) {
   const { t } = useTranslation();
   if (col.type === 'status')
     return (
-      <StatusBar
+      <StatusCounts
         rows={rows.map((r) => ({ ...r, __v: customValue(r, col.key) }))}
         field="__v"
         options={(col.options ?? []) as StatusOption[]}
+        lang={lang}
       />
     );
   if (col.type === 'number' || col.type === 'money') {
@@ -689,8 +684,8 @@ function Summary({ col, rows, lang }: { col: ColDef; rows: Row[]; lang: string }
     const whole = (abs / 1000000n).toLocaleString(lang === 'he' ? 'he-IL' : 'en-US');
     const frac = (abs % 1000000n).toString().padStart(6, '0').replace(/0+$/, '');
     return (
-      <div className="text-center leading-tight">
-        <div className="text-[13px] tabular-nums">
+      <div className="text-end leading-tight">
+        <div className="text-[13px] font-medium tabular-nums">
           {neg ? '-' : ''}
           {whole}
           {frac ? `.${frac}` : ''}
@@ -707,10 +702,13 @@ function EditableText({
   onSave,
   numeric = false,
   allowEmpty = false,
+  muted = false,
 }: {
   value: string;
   onSave: (v: string) => void;
   numeric?: boolean;
+  /** A completed task's name reads quieter. */
+  muted?: boolean;
   /** Added columns can be cleared; a title cannot. */
   allowEmpty?: boolean;
 }) {
@@ -722,7 +720,7 @@ function EditableText({
       <button
         type="button"
         onClick={() => setEdit(true)}
-        className={`min-h-6 min-w-0 truncate rounded px-1 hover:outline hover:outline-1 hover:outline-line ${numeric ? 'w-full text-end' : 'flex-1 text-start'}`}
+        className={`min-h-6 min-w-0 truncate rounded px-1 hover:outline hover:outline-1 hover:outline-line ${numeric ? 'w-full text-end' : 'flex-1 text-start'} ${muted ? 'text-muted' : ''}`}
       >
         {value || <span className="text-subtle">&nbsp;</span>}
       </button>
@@ -754,7 +752,8 @@ function EditableText({
   );
 }
 
-function UpdatesBubble({ n, onClick }: { n: number; onClick: () => void }) {
+/** The comment icon: shown on row hover, and always (with the count) once there are comments. */
+function CommentButton({ n, onClick }: { n: number; onClick: () => void }) {
   const { t } = useTranslation();
   return (
     <button
@@ -762,14 +761,45 @@ function UpdatesBubble({ n, onClick }: { n: number; onClick: () => void }) {
       aria-label={t('mb.updates')}
       title={t('mb.writeUpdate')}
       onClick={onClick}
-      className={`relative inline-grid place-items-center ${n ? 'text-brand' : 'text-muted hover:text-fg'}`}
+      className={`flex shrink-0 items-center gap-0.5 rounded px-1 text-[11px] text-muted hover:bg-hover hover:text-fg ${n ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
     >
-      {n ? <MessageCircle size={18} /> : <MessageSquarePlus size={18} />}
-      {n > 0 && (
-        <span className="absolute -end-2 -bottom-1 rounded-full bg-brand px-1 text-[9px] leading-[13px] text-white">
-          {n}
-        </span>
-      )}
+      <MessageSquare size={13} />
+      {n > 0 && <span className="tabular-nums">{n}</span>}
+    </button>
+  );
+}
+
+/**
+ * The round check before a task's name: marks it Done (the status column's own "done" label), and
+ * a second click puts it back to To do. Hidden when the statuses have no "done" label.
+ */
+function CompleteCheck({
+  value,
+  options,
+  onPick,
+}: {
+  value: unknown;
+  options: StatusOption[];
+  onPick: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  const done = options.find((o) => o.value === 'done');
+  if (!done) return null;
+  const isDone = value === 'done';
+  const reopen = options.find((o) => o.value === 'todo')?.value ?? options[0]?.value;
+  const hex = hexOf(done, done.value) as string;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={isDone}
+      aria-label={t('mb.markDone')}
+      title={isDone ? t('mb.markOpen') : t('mb.markDone')}
+      onClick={() => (isDone ? reopen && onPick(reopen) : onPick('done'))}
+      className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border transition-colors ${isDone ? 'border-transparent text-white' : 'border-subtle text-transparent hover:text-subtle'}`}
+      style={isDone ? { background: hex } : undefined}
+    >
+      <Check size={11} strokeWidth={3} />
     </button>
   );
 }
@@ -778,7 +808,7 @@ function Avatar({ person, size = 26 }: { person: Employee | undefined; size?: nu
   if (!person)
     return (
       <span
-        className="inline-grid place-items-center rounded-full border border-muted/60 text-muted"
+        className="inline-grid shrink-0 place-items-center rounded-full border border-dashed border-subtle text-subtle"
         style={{ width: size, height: size }}
       >
         <UserRound size={size * 0.6} />
@@ -787,7 +817,7 @@ function Avatar({ person, size = 26 }: { person: Employee | undefined; size?: nu
   return (
     <span
       title={person.name}
-      className="inline-grid place-items-center rounded-full text-[11px] font-semibold text-white"
+      className="inline-grid shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white"
       style={{ width: size, height: size, background: avatarColor(person.id) }}
     >
       {initials(person.name)}
@@ -856,9 +886,10 @@ function OwnerCell({
         type="button"
         aria-label={t('mb.owner')}
         onClick={(e) => setAt((e.currentTarget as HTMLElement).getBoundingClientRect())}
-        className="inline-grid w-full place-items-center py-1"
+        className="flex w-full items-center gap-2 px-3 py-1 text-start"
       >
-        <Avatar person={current} />
+        <Avatar person={current} size={24} />
+        {current && <span className="min-w-0 truncate text-[12px]">{current.name}</span>}
       </button>
       {at && (
         <Pop anchor={at} width={260} onClose={() => setAt(null)}>
@@ -906,7 +937,7 @@ function OwnerCell({
               <div className="px-2 py-2 text-muted">{t('mb.noPeople')}</div>
             )}
           </div>
-          {/* Like monday's invite: a new person by name, assigned at once. */}
+          {/* A new person by name, assigned at once. */}
           {q.trim() && !people.some((p) => p.name.toLowerCase() === q.trim().toLowerCase()) && (
             <button
               type="button"
@@ -947,18 +978,21 @@ function StatusCell({
   onSaveOptions?: ((o: StatusOption[]) => Promise<void>) | undefined;
   fixed?: boolean;
 }) {
+  const { t } = useTranslation();
   const [at, setAt] = useState<DOMRect | null>(null);
   const o = options.find((x) => x.value === value);
   return (
     <td
-      className="cursor-pointer border-b border-e border-line p-0"
+      className={`${TD} cursor-pointer px-3 py-1 hover:bg-hover`}
       onClick={(e) => setAt((e.currentTarget as HTMLElement).getBoundingClientRect())}
     >
-      <StatusChip
-        label={o ? loc(o.label, lang) : ''}
-        hex={o ? (hexOf(o, o.value) as string) : '#797e93'}
-        style="fill"
-      />
+      {o ? (
+        <StatusChip label={loc(o.label, lang)} hex={hexOf(o, o.value) as string} />
+      ) : (
+        <span className="text-[12px] text-subtle opacity-0 group-hover:opacity-100 group-hover/s:opacity-100">
+          {t('mb.noStatus')}
+        </span>
+      )}
       {at && (
         <StatusPicker
           anchor={at}
@@ -989,10 +1023,10 @@ function DateCell({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <td className="relative border-b border-e border-line px-2 text-center">
+    <td className={`${TD} relative px-3`}>
       <button
         type="button"
-        className="w-full py-1.5 hover:text-brand"
+        className="w-full py-1.5 text-start text-[12.5px] hover:text-brand"
         onClick={() => {
           const el = ref.current;
           if (!el) return;
@@ -1061,35 +1095,43 @@ function AddRow({
   );
 }
 
-function StatusBar({
+/** How many rows have each label, as small chips ("3 Done", "1 In progress"). */
+function StatusCounts({
   rows,
   options,
+  lang,
   field = 'status',
 }: {
   rows: Row[];
   options: StatusOption[];
+  lang: string;
   field?: string;
 }) {
-  if (!rows.length) return <div className="h-6 rounded bg-secondary" />;
   const counts = new Map<string, number>();
-  for (const r of rows)
-    counts.set(String(r[field] ?? ''), (counts.get(String(r[field] ?? '')) ?? 0) + 1);
+  for (const r of rows) {
+    const v = r[field];
+    if (v === null || v === undefined || v === '') continue;
+    counts.set(String(v), (counts.get(String(v)) ?? 0) + 1);
+  }
+  if (!counts.size) return null;
+  // In the labels' own order, not the order rows happen to come in.
+  const shown = options.filter((o) => counts.has(o.value));
   return (
-    <div className="flex h-6 overflow-hidden rounded">
-      {[...counts.entries()].map(([v, n]) => {
-        const o = options.find((x) => x.value === v);
-        return (
-          <div
-            key={v}
-            title={`${n}`}
-            style={{
-              width: `${(n / rows.length) * 100}%`,
-              background: o ? (hexOf(o, v) as string) : '#797e93',
-            }}
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {shown.map((o) => (
+        <span
+          key={o.value}
+          className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-px text-[11px] text-muted"
+        >
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ background: hexOf(o, o.value) as string }}
           />
-        );
-      })}
-    </div>
+          <span className="tabular-nums text-fg">{counts.get(o.value)}</span>
+          {loc(o.label, lang)}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -1126,30 +1168,17 @@ function SubItems({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="relative">
-      {/* monday's tree line from the item to its sub-items */}
-      <div className="absolute -start-5 top-0 bottom-4 border-s-2 border-line" />
-      <table className="border-separate border-spacing-0 text-[13px]">
-        <thead>
-          <tr className="text-muted">
-            <th className="w-10 border-y border-e border-s border-line" />
-            <th className="min-w-56 border-y border-e border-line px-3 py-1.5 text-center font-normal">
-              {t('mb.subitem')}
-            </th>
-            <th className="w-24 border-y border-e border-line px-2 py-1.5 text-center font-normal">
-              {t('mb.owner')}
-            </th>
-            <th className="w-32 border-y border-e border-line px-2 py-1.5 text-center font-normal">
-              {t('mb.status')}
-            </th>
-            <th className="w-32 border-y border-e border-line px-2 py-1.5 text-center font-normal">
-              {t('mb.date')}
-            </th>
+    <div className="overflow-x-auto rounded-md border border-line bg-ink">
+      <table className="min-w-full border-collapse text-[13px]">
+        <thead className="text-muted">
+          <tr>
+            <th className={`${TH} w-9 px-0`} />
+            <th className={`${TH} min-w-56`}>{t('mb.subitem')}</th>
+            <th className={`${TH} w-28`}>{t('mb.owner')}</th>
+            <th className={`${TH} w-36`}>{t('mb.status')}</th>
+            <th className={`${TH} w-32`}>{t('mb.date')}</th>
             {cols.map((c) => (
-              <th
-                key={c.key}
-                className="w-32 min-w-28 border-y border-e border-line px-2 py-1.5 text-center font-normal"
-              >
+              <th key={c.key} className={`${TH} w-32 min-w-28`}>
                 <ColumnHeader
                   col={c}
                   lang={lang}
@@ -1158,29 +1187,34 @@ function SubItems({
                 />
               </th>
             ))}
-            <th className="w-10 border-y border-e border-line">
+            <th className={`${TH} w-10 px-1`}>
               <AddColumn onAdd={onAddColumn} />
             </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((s) => (
-            <tr key={s.id} className="group/s hover:bg-hover">
-              <td className="border-b border-e border-s border-line text-center">
-                <span className="group-hover/s:hidden">
-                  <input type="checkbox" aria-label={t('mb.select')} className="accent-brand" />
-                </span>
-                <span className="hidden justify-center group-hover/s:flex">
+            <tr key={s.id} className="group/s transition-colors hover:bg-hover/60">
+              <td className={`${TD} text-center`}>
+                <span className="flex justify-center opacity-0 group-hover/s:opacity-100 focus-within:opacity-100">
                   <RowMenu onDuplicate={() => onDuplicate(s)} onArchive={() => onArchive(s)} />
                 </span>
               </td>
-              <td className="border-b border-e border-line px-2 py-1">
-                <EditableText
-                  value={String(s['title'] ?? '')}
-                  onSave={(v) => onSave(s.id, { title: v })}
-                />
+              <td className={`${TD} px-2 py-1`}>
+                <div className="flex items-center gap-1.5">
+                  <CompleteCheck
+                    value={s['status']}
+                    options={options}
+                    onPick={(v) => onSave(s.id, { status: v })}
+                  />
+                  <EditableText
+                    value={String(s['title'] ?? '')}
+                    muted={s['status'] === 'done'}
+                    onSave={(v) => onSave(s.id, { title: v })}
+                  />
+                </div>
               </td>
-              <td className="border-b border-e border-line text-center">
+              <td className={TD}>
                 <OwnerCell
                   value={(s['assignee_id'] as string | null) ?? null}
                   people={people}
@@ -1211,12 +1245,12 @@ function SubItems({
                   onSave={(v) => onSave(s.id, { custom: { [c.key]: v } })}
                 />
               ))}
-              <td className="border-b border-e border-line" />
+              <td className={TD} />
             </tr>
           ))}
           <tr>
-            <td className="border-b border-e border-s border-line" />
-            <td colSpan={5 + cols.length} className="border-b border-e border-line px-2 py-1">
+            <td />
+            <td colSpan={5 + cols.length} className="px-2 py-1">
               <AddRow placeholder={t('mb.addSubitem')} onAdd={onAdd} autoFocus={!rows.length} />
             </td>
           </tr>
@@ -1233,7 +1267,7 @@ interface Activity {
   changes: { field: string; from: unknown; to: unknown }[];
 }
 
-/** monday's item page, as a side panel: Updates and Activity Log. */
+/** The task's side panel: comments and its activity. */
 function ItemPanel({
   row,
   people,
@@ -1264,7 +1298,7 @@ function ItemPanel({
     queryFn: () => read<Activity[]>('/v1/activity', { entity: 'proj.task', id: row.id }),
     enabled: tab === 'activity',
   });
-  // The activity reads like monday's: column names and values, not keys and ids.
+  // The activity reads as column names and values, not keys and ids.
   const fieldName = (k: string) =>
     ({
       title: t('mb.item'),
@@ -1349,7 +1383,7 @@ function ItemPanel({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="h-8 rounded-md bg-brand px-4 text-[13px] font-medium text-white"
+                  className="h-8 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-fg hover:opacity-90"
                   onClick={() => void post()}
                 >
                   {t('mb.post')}
@@ -1361,7 +1395,7 @@ function ItemPanel({
           <div className="min-h-0 flex-1 overflow-auto px-5 pb-5">
             {(updates.data ?? []).length === 0 && !updates.isLoading ? (
               <div className="grid place-items-center gap-2 py-14 text-center">
-                <MessageSquarePlus size={40} className="text-brand" />
+                <MessageSquare size={32} className="text-subtle" />
                 <div className="text-[16px] font-semibold">{t('mb.noUpdates')}</div>
                 <div className="max-w-72 text-[13px] text-muted">{t('mb.noUpdatesHint')}</div>
               </div>
@@ -1415,7 +1449,7 @@ function ItemPanel({
   );
 }
 
-/** monday's board toolbar: New item, Search, Person. */
+/** The board toolbar: New task, Search, Person. */
 export function BoardToolbar({
   people,
   search,
@@ -1439,11 +1473,11 @@ export function BoardToolbar({
       <button
         type="button"
         onClick={onNewItem}
-        className="flex h-8 items-center gap-1 rounded-md border border-line px-3 font-medium hover:bg-hover"
+        className="flex h-8 items-center gap-1 rounded-md bg-primary px-3 font-medium text-primary-fg transition-opacity hover:opacity-90"
       >
         <Plus size={14} /> {t('mb.newItem')}
       </button>
-      <label className="flex h-8 items-center gap-1.5 rounded-md px-2 text-muted hover:bg-hover">
+      <label className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2 text-muted focus-within:border-ring">
         <Search size={14} />
         <input
           className="w-28 bg-transparent text-fg outline-none placeholder:text-muted"
@@ -1452,7 +1486,7 @@ export function BoardToolbar({
           onChange={(e) => onSearch(e.target.value)}
         />
       </label>
-      <label className="flex h-8 items-center gap-1.5 rounded-md px-2 text-muted hover:bg-hover">
+      <label className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2 text-muted focus-within:border-ring">
         <UserRound size={14} />
         <select
           className="bg-transparent text-fg outline-none"

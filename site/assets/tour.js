@@ -106,13 +106,13 @@
       path: 'Projects / Board',
       schema: 'proj',
       tables: ['project', 'task', 'subtask', 'update', 'time_entry'],
-      meta: 'Boards with groups, owners, statuses and updates.',
-      cols: ['Task', 'Owner', 'Status', 'Due', 'Updates'],
+      meta: 'Boards with groups, owners, statuses and comments.',
+      cols: ['Task', 'Owner', 'Status', 'Due', 'Comments'],
       rows: [
-        ['Year-end close', 'Dana', 'Working on it', 'Jan 10', '4'],
+        ['Year-end close', 'Dana', 'In progress', 'Jan 10', '4'],
         ['Migrate customers', 'Avi', 'Done', 'Dec 20', '7'],
-        ['Price list 2027', 'Maya', 'Stuck', 'Jan 05', '2'],
-        ['Audit pack', 'Yoni', 'Not started', 'Feb 01', '0'],
+        ['Price list 2027', 'Maya', 'Blocked', 'Jan 05', '2'],
+        ['Audit pack', 'Yoni', 'To do', 'Feb 01', '0'],
       ],
     },
     {

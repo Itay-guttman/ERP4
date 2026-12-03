@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { defineQuery, type Deps } from './api-surface.ts';
 
 /**
- * Board reads: a record's activity log (monday's item "Activity Log") and a project's sub-items
+ * Board reads: a record's activity log (the item panel's Activity tab) and a project's sub-items
  * with update counts. The activity log covers board records only (no sensitive fields there);
  * other records' history stays in the audit log, which only people with access to it read.
  */

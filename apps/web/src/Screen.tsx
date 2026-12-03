@@ -12,7 +12,7 @@ import {
   ChevronUp,
   FileText,
   CircleDot,
-  MessageSquarePlus,
+  MessageSquare,
   Columns3,
   Hash,
   LayoutGrid,
@@ -36,7 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { command, read } from './finance.ts';
-import { useEmployees } from './MondayBoard.tsx';
+import { useEmployees } from './Board.tsx';
 import { useShortcut, type ShortcutEvent } from './shortcuts.ts';
 import { loadIdentity } from './api.ts';
 import { button, input } from './ui.tsx';
@@ -69,7 +69,7 @@ import {
  * records that point at the selected row (sub-forms), down to grandchildren. The same engine runs
  * module tables (CRM, HR, projects...) and the core documents (customers, orders, deliveries,
  * invoices...). Each company picks the layout (table, cards, kanban) and adds its own typed
- * columns with the narrow "+" column at the end of the table, as in monday.com.
+ * columns with the narrow "+" column at the end of the table.
  */
 
 export interface SField extends FieldDef {
@@ -278,9 +278,9 @@ const TYPES: { type: CustomType; icon: LucideIcon; he: string; en: string }[] = 
 ];
 
 const DEFAULT_STATUS = [
-  { value: 'todo', label: { he: 'לא התחיל', en: 'Not started' }, color: 'gray' },
-  { value: 'working', label: { he: 'בעבודה', en: 'Working on it' }, color: 'orange' },
-  { value: 'stuck', label: { he: 'תקוע', en: 'Stuck' }, color: 'red' },
+  { value: 'todo', label: { he: 'לביצוע', en: 'To do' }, color: 'gray' },
+  { value: 'working', label: { he: 'בתהליך', en: 'In progress' }, color: 'blue' },
+  { value: 'stuck', label: { he: 'חסום', en: 'Blocked' }, color: 'red' },
   { value: 'done', label: { he: 'הושלם', en: 'Done' }, color: 'green' },
 ];
 
@@ -305,7 +305,6 @@ const valueOf = (r: Row, c: Col): unknown =>
 
 const today = () => new Date().toISOString().slice(0, 10);
 const EMPTY_WIDTHS: Record<string, number> = {};
-const EMPTY_STYLES: Record<string, 'fill' | 'pill'> = {};
 const EMPTY_LANES: string[] = [];
 
 /** Opens the printable document in a new window (the first print is the original). */
@@ -441,9 +440,9 @@ export function Screen({
   compact?: boolean;
   /** Show this layout here whatever the screen's saved one (a board's view switch). */
   layout?: Layout | undefined;
-  /** monday: an updates icon on each item that opens its panel. */
+  /** A comment icon on each item (on hover) that opens its updates panel. */
   onOpenItem?: ((r: Row) => void) | undefined;
-  /** monday: an arrow on each item that opens its sub-items under it. */
+  /** A caret on each item that opens its sub-items under it. */
   expandRow?: ((r: Row) => ReactNode) | undefined;
   /** Child screens already shown elsewhere (a board's inline sub-items and updates panel). */
   hideChildren?: string[] | undefined;
@@ -905,7 +904,6 @@ export function Screen({
               onHide={(key) => void hideColumn(key)}
               onAddRow={(s.create || s.io) && !only ? (text) => void addRow(text) : undefined}
               addByForm={Boolean(s.fields.find((f) => f.key === s.display)?.readonly)}
-              styles={view?.styles ?? EMPTY_STYLES}
               onOpenItem={onOpenItem}
               expandRow={expandRow}
               onStatusOptions={async (c, options) => {
@@ -1232,25 +1230,18 @@ function Value({
   v,
   labels,
   ui,
-  style,
 }: {
   c: Col;
   v: unknown;
   labels: Map<string, string>;
   ui: UiModules | undefined;
-  /** Status columns: the whole cell coloured (fill) or a pill. */
-  style?: 'fill' | 'pill' | undefined;
 }) {
   const { i18n } = useTranslation();
   const cell = useCell(ui);
   if (c.field?.type === 'status' && v !== null && v !== undefined && v !== '') {
     const o = c.field.options?.find((x) => x.value === v) as StatusOption | undefined;
     return (
-      <StatusChip
-        label={o ? loc(o.label, i18n.language) : String(v)}
-        hex={hexOf(o, v) as string}
-        style={style ?? 'pill'}
-      />
+      <StatusChip label={o ? loc(o.label, i18n.language) : String(v)} hex={hexOf(o, v) as string} />
     );
   }
   if (c.field) return <>{cell(c.field, v, labels)}</>;
@@ -1260,11 +1251,7 @@ function Value({
   if (f.type === 'status') {
     const o = f.options.find((x) => x.value === v) as StatusOption | undefined;
     return (
-      <StatusChip
-        label={o ? loc(o.label, i18n.language) : String(v)}
-        hex={hexOf(o, v) as string}
-        style={style ?? 'pill'}
-      />
+      <StatusChip label={o ? loc(o.label, i18n.language) : String(v)} hex={hexOf(o, v) as string} />
     );
   }
   if (f.type === 'checkbox') return <>{v ? '✓' : ''}</>;
@@ -1338,7 +1325,7 @@ const asCustom = (f: SField): CustomField => ({
   options: (f.options ?? []).map((o) => ({ value: o.value, label: o.label })),
 });
 
-/** Inline editor for an added column (monday-style: click the cell, change, done). */
+/** Inline editor for an added column: click the cell, change, done. */
 function InlineEdit({
   f,
   value,
@@ -1435,7 +1422,6 @@ function Grid({
   onHide,
   onAddRow,
   addByForm,
-  styles,
   onStatusOptions,
   onOpenItem,
   expandRow,
@@ -1447,19 +1433,13 @@ function Grid({
   /** Saved column widths (pixels). */
   widths: Record<string, number>;
   /** Saves the column order (first column stays first) or widths. */
-  onColumns: (x: {
-    order?: string[];
-    widths?: Record<string, number>;
-    styles?: Record<string, 'fill' | 'pill'>;
-  }) => void;
+  onColumns: (x: { order?: string[]; widths?: Record<string, number> }) => void;
   /** Hides a column (not the record's name). */
   onHide: ((key: string) => void) | undefined;
-  /** monday-style last row: type a name and press Enter to add a record. */
+  /** The last row: type a name and press Enter to add a record. */
   onAddRow: ((text: string) => void) | undefined;
   /** The record's name is given by the system (document numbers): the last row opens the form. */
   addByForm: boolean;
-  /** Status columns: fill (default) or pill. Changing it saves for the company. */
-  styles: Record<string, 'fill' | 'pill'>;
   /** Saves the labels of an added status column. */
   onStatusOptions: (c: Col, options: StatusOption[]) => Promise<void>;
   onOpenItem?: ((r: Row) => void) | undefined;
@@ -1487,7 +1467,6 @@ function Grid({
   const [picker, setPicker] = useState<{ row: Row; col: Col; rect: DOMRect } | null>(null);
   useEffect(() => setW(widths), [widths]);
   const isStatus = (c: Col) => (c.field?.type ?? c.custom?.type) === 'status';
-  const styleOf = (c: Col) => styles[c.key] ?? 'fill';
   /** Can this person change this status here (added columns, editable fields)? */
   const canSet = (c: Col) =>
     c.kind === 'custom' ||
@@ -1565,7 +1544,7 @@ function Grid({
     setW(next);
     onColumns({ widths: next });
   };
-  // monday-style reorder: drag a header onto another; the first column (the key) stays first.
+  // Reorder: drag a header onto another; the first column (the key) stays first.
   const drop = (target: string) => {
     if (!dragKey || dragKey === target) return;
     const keys = cols.map((c) => c.key);
@@ -1686,8 +1665,6 @@ function Grid({
                         }
                         onRename={doRename}
                         onHide={j > 0 && onHide ? () => onHide(c.key) : undefined}
-                        statusStyle={isStatus(c) ? styleOf(c) : undefined}
-                        onStatusStyle={(st) => onColumns({ styles: { ...styles, [c.key]: st } })}
                       />
                     </div>
                     {/* The edge: drag to resize (like Excel), double-click to fit. */}
@@ -1706,7 +1683,7 @@ function Grid({
                   </th>
                 );
               })}
-              {/* monday-style: a narrow last column whose "+" adds a column of a chosen type. */}
+              {/* A narrow last column whose "+" adds a column of a chosen type. */}
               <th className="w-10 border-b border-line p-0 text-center">{addColumn}</th>
             </tr>
           </thead>
@@ -1738,7 +1715,7 @@ function Grid({
                       <td
                         key={c.key}
                         style={sized(c.key)}
-                        className={`whitespace-nowrap border-b border-e border-line ${isStatus(c) && styleOf(c) === 'fill' ? 'p-0' : 'px-3 py-1.5'} ${isStatus(c) && canSet(c) ? 'cursor-pointer' : ''} ${j === 0 ? 'font-medium' : ''}`}
+                        className={`whitespace-nowrap border-b border-e border-line px-3 py-1.5 ${isStatus(c) && canSet(c) ? 'cursor-pointer' : ''} ${j === 0 ? 'font-medium' : ''}`}
                         title={
                           c.field?.type === 'ref' && valueOf(r, c) ? t('grid.drillHint') : undefined
                         }
@@ -1777,10 +1754,8 @@ function Grid({
                               if (v !== undefined) onCell(r, c, v);
                             }}
                           />
-                        ) : isStatus(c) && styleOf(c) === 'fill' ? (
-                          <Value c={c} v={valueOf(r, c)} labels={labels} ui={ui} style="fill" />
                         ) : j === 0 && (expandRow || onOpenItem) ? (
-                          // monday's item cell: open sub-items, the name, and the updates icon.
+                          // The item cell: open sub-items, the name, and the comment icon on hover.
                           <div className="flex items-center gap-1.5" style={clip(c.key)}>
                             {expandRow && (
                               <button
@@ -1802,27 +1777,27 @@ function Grid({
                               </button>
                             )}
                             <span className="min-w-0 flex-1 overflow-hidden text-ellipsis">
-                              <Value c={c} v={valueOf(r, c)} labels={labels} ui={ui} style="pill" />
+                              <Value c={c} v={valueOf(r, c)} labels={labels} ui={ui} />
                             </span>
                             {onOpenItem && (
                               <button
                                 type="button"
                                 aria-label={t('board.updates')}
                                 title={t('board.writeUpdate')}
-                                className="shrink-0 text-subtle hover:text-brand"
+                                className="shrink-0 text-subtle opacity-0 group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                                 onClick={(ev) => {
                                   ev.stopPropagation();
                                   onSelect(r.id);
                                   onOpenItem(r);
                                 }}
                               >
-                                <MessageSquarePlus size={15} />
+                                <MessageSquare size={14} />
                               </button>
                             )}
                           </div>
                         ) : (
                           <div className="overflow-hidden text-ellipsis" style={clip(c.key)}>
-                            <Value c={c} v={valueOf(r, c)} labels={labels} ui={ui} style="pill" />
+                            <Value c={c} v={valueOf(r, c)} labels={labels} ui={ui} />
                           </div>
                         )}
                       </td>
@@ -2057,7 +2032,7 @@ function Kanban({
               className="flex cursor-grab items-center justify-between rounded-lg px-2 py-1.5 active:cursor-grabbing"
               style={{ borderTop: `3px solid ${hex}` }}
             >
-              <StatusChip label={loc(lane.label, lang)} hex={hex} style="pill" />
+              <StatusChip label={loc(lane.label, lang)} hex={hex} />
               <span className="text-xs text-subtle">{items.length}</span>
             </div>
             {items.map((r) => (

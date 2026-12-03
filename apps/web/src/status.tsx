@@ -1,59 +1,63 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { PaintBucket, Pencil, Plus, X } from 'lucide-react';
+import { Check, Pencil, Plus, X } from 'lucide-react';
 
 /**
- * monday-style status: the whole cell in the label's colour (or a pill, per column). Click to
- * pick a label; "Edit labels" renames, recolours, adds and removes labels (removing only labels
- * that no record uses).
+ * Status labels: a compact pill (a coloured dot and the label on a light tint of its colour).
+ * Click to pick a label; "Edit labels" renames, recolours, adds and removes labels (removing only
+ * labels that no record uses).
  */
 
+/**
+ * ERP4's status palette. The names are stored with each label, so they never change; only the
+ * colours behind them do (muted, modern 500-level tones).
+ */
 export const STATUS_HEX: Record<string, string> = {
-  gray: '#c4c4c4',
-  blue: '#579bfc',
-  green: '#00c875',
-  yellow: '#ffcb00',
-  orange: '#fdab3d',
-  red: '#df2f4a',
-  purple: '#a25ddc',
-  pink: '#ff158a',
-  teal: '#4eccc6',
-  navy: '#225091',
-  brown: '#7f5347',
-  lime: '#9cd326',
-  // The rest of monday's palette.
-  grass: '#037f4c',
-  saffron: '#cab641',
-  sunset: '#ff642e',
-  peach: '#ffadad',
-  berry: '#bb3354',
-  magenta: '#e2445c',
-  bubble: '#faa1f1',
-  lavender: '#e484bd',
-  violet: '#9d50dd',
-  indigo: '#6645a9',
-  plum: '#784bd1',
-  royal: '#5559df',
-  sky: '#66ccff',
-  steel: '#68a1bd',
-  aqua: '#0086c0',
-  slate: '#a9bee8',
-  smoke: '#808080',
-  graphite: '#333333',
-  chocolate: '#5d3a1a',
-  rose: '#f65f7c',
-  tan: '#bca58a',
-  ice: '#9aadbd',
-  sienna: '#a0522d',
-  cobalt: '#3c69e7',
-  sea: '#175a63',
-  lilac: '#b57de3',
-  powder: '#c3d5ec',
-  mauve: '#9d99b9',
-  coffee: '#5c4033',
-  dark_red: '#9a1b30',
-  sand: '#e7c69b',
+  gray: '#a1a1aa',
+  blue: '#3b82f6',
+  green: '#10b981',
+  yellow: '#eab308',
+  orange: '#f59e0b',
+  red: '#ef4444',
+  purple: '#8b5cf6',
+  pink: '#ec4899',
+  teal: '#14b8a6',
+  navy: '#1e40af',
+  brown: '#92400e',
+  lime: '#84cc16',
+  // More tones for companies that need many labels.
+  grass: '#15803d',
+  saffron: '#ca8a04',
+  sunset: '#f97316',
+  peach: '#fdba74',
+  berry: '#be123c',
+  magenta: '#d946ef',
+  bubble: '#f0abfc',
+  lavender: '#c4b5fd',
+  violet: '#7c3aed',
+  indigo: '#6366f1',
+  plum: '#7e22ce',
+  royal: '#4f46e5',
+  sky: '#0ea5e9',
+  steel: '#64748b',
+  aqua: '#0891b2',
+  slate: '#8da2c0',
+  smoke: '#71717a',
+  graphite: '#3f3f46',
+  chocolate: '#78350f',
+  rose: '#f43f5e',
+  tan: '#c8a67a',
+  ice: '#a5b4c4',
+  sienna: '#b45309',
+  cobalt: '#2563eb',
+  sea: '#0f766e',
+  lilac: '#a78bfa',
+  powder: '#bfdbfe',
+  mauve: '#a8a2c4',
+  coffee: '#57534e',
+  dark_red: '#991b1b',
+  sand: '#e7cfa5',
 };
 export const STATUS_NAMES = Object.keys(STATUS_HEX);
 /** Built-in statuses take colours by meaning. */
@@ -62,8 +66,9 @@ export const MEANING: Record<string, string> = {
   new: 'blue',
   draft: 'gray',
   partial: 'orange',
-  working: 'orange',
-  in_progress: 'orange',
+  working: 'blue',
+  working_on_it: 'blue',
+  in_progress: 'blue',
   stuck: 'red',
   blocked: 'red',
   cancelled: 'gray',
@@ -110,36 +115,17 @@ export interface StatusOption {
 export const hexOf = (o: StatusOption | undefined, value: unknown) =>
   STATUS_HEX[o?.color ?? MEANING[String(value)] ?? 'gray'] ?? STATUS_HEX['gray'];
 
-/** Dark text on light colours, white on the rest. */
-const ink = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return l > 0.72 ? '#323338' : '#ffffff';
-};
+/** The pill's background: a light tint of the label colour (works on light and dark). */
+export const tint = (hex: string) => `${hex}26`;
 
-export function StatusChip({
-  label,
-  hex,
-  style,
-}: {
-  label: string;
-  hex: string;
-  style: 'fill' | 'pill';
-}) {
-  if (style === 'fill')
-    return (
-      <div
-        className="flex h-full min-h-[34px] w-full items-center justify-center px-2 text-[12.5px] font-medium"
-        style={{ background: hex, color: ink(hex) }}
-      >
-        <span className="truncate">{label}</span>
-      </div>
-    );
+/** A status label: a dot in its colour and the label, on a light tint of that colour. */
+export function StatusChip({ label, hex }: { label: string; hex: string }) {
   return (
     <span
-      className="inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-[12px] font-medium"
-      style={{ background: hex, color: ink(hex) }}
+      className="inline-flex h-[22px] max-w-full items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-fg"
+      style={{ background: tint(hex) }}
     >
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: hex }} />
       <span className="truncate">{label}</span>
     </span>
   );
@@ -226,22 +212,22 @@ export function StatusPicker({
     >
       {!edit ? (
         <>
-          <div className="grid gap-1.5">
+          <div className="grid gap-0.5">
             {options.map((o) => (
               <button
                 key={o.value}
                 type="button"
                 onClick={() => onPick(o.value)}
-                className={`h-8 rounded-md text-[13px] font-medium transition-transform hover:scale-[1.02] ${value === o.value ? 'ring-2 ring-fg/40 ring-offset-1 ring-offset-panel' : ''}`}
-                style={{ background: hexOf(o, o.value), color: ink(hexOf(o, o.value) as string) }}
+                className={`flex h-8 items-center justify-between gap-2 rounded-md px-1.5 text-start hover:bg-hover ${value === o.value ? 'bg-secondary' : ''}`}
               >
-                {label(o)}
+                <StatusChip label={label(o)} hex={hexOf(o, o.value) as string} />
+                {value === o.value && <Check size={14} className="shrink-0 text-muted" />}
               </button>
             ))}
             <button
               type="button"
               onClick={() => onPick(null)}
-              className="h-8 rounded-md border border-dashed border-line text-muted hover:bg-hover"
+              className="mt-1 h-8 rounded-md border border-dashed border-line text-muted hover:bg-hover"
             >
               —
             </button>
@@ -262,20 +248,16 @@ export function StatusPicker({
             const hex = hexOf(o, o.value) as string;
             return (
               <div key={o.value} className="relative">
-                {/* monday: the label in its colour, a paint bucket to recolour, the name edited in place. */}
-                <div
-                  className="flex h-8 items-center gap-1 rounded-md border border-line ps-1"
-                  style={{ borderInlineStartColor: hex, borderInlineStartWidth: 4 }}
-                >
+                {/* The label's colour dot (click to recolour) and its name, edited in place. */}
+                <div className="flex h-8 items-center gap-1 rounded-md border border-line ps-1">
                   <button
                     type="button"
                     aria-label={t('status.color')}
                     title={t('status.color')}
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded"
-                    style={{ background: hex, color: ink(hex) }}
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded hover:bg-hover"
                     onClick={() => setPalette(palette === i ? null : i)}
                   >
-                    <PaintBucket size={12} />
+                    <span className="h-3 w-3 rounded-full" style={{ background: hex }} />
                   </button>
                   <input
                     className="h-7 min-w-0 flex-1 bg-transparent px-1 text-[13px] outline-none"
@@ -308,14 +290,14 @@ export function StatusPicker({
                   )}
                 </div>
                 {palette === i && (
-                  <div className="absolute start-0 top-9 z-10 grid grid-cols-4 gap-1.5 rounded-lg border border-line bg-panel p-2.5 shadow-xl">
+                  <div className="absolute start-0 top-9 z-10 grid grid-cols-6 gap-2 rounded-lg border border-line bg-panel p-2.5 shadow-xl">
                     {STATUS_NAMES.map((n) => (
                       <button
                         key={n}
                         type="button"
                         aria-label={n}
                         title={n}
-                        className={`h-7 w-7 rounded ${o.color === n ? 'ring-2 ring-fg ring-offset-1 ring-offset-panel' : ''}`}
+                        className={`h-6 w-6 rounded-full ${o.color === n ? 'ring-2 ring-fg ring-offset-2 ring-offset-panel' : ''}`}
                         style={{ background: STATUS_HEX[n] }}
                         onClick={() => {
                           setDraft((d) => d.map((x, j) => (j === i ? { ...x, color: n } : x)));
